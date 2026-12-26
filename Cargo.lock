@@ -1882,9 +1882,13 @@ name = "tr-interop"
 version = "4.2.0-dev"
 dependencies = [
  "tempfile",
+ "tokio",
  "tr-base",
  "tr-crypto",
  "tr-dht",
+ "tr-metainfo",
+ "tr-net",
+ "tr-peer",
  "tr-utp",
  "tr-variant",
 ]
@@ -1926,9 +1930,12 @@ version = "4.2.0-dev"
 dependencies = [
  "log",
  "thiserror",
+ "tokio",
  "tr-base",
  "tr-crypto",
  "tr-metainfo",
+ "tr-net",
+ "tr-utp",
  "tr-variant",
 ]
 

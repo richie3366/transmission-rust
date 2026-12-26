@@ -248,7 +248,10 @@ impl Handshake {
     /// Whether the connection may have failed because the peer does not know encryption or uTP.
     #[must_use]
     pub fn is_unanswered(&self) -> bool {
+        // Plain handshakes begin with another state.
+        let is_plain = self.mode == EncryptionMode::ClearPreferred;
         self.state == State::PublicKeyB
+            || (is_plain && self.state == State::Handshake && !self.has_received)
     }
 
     /// The mode for another attempt over TCP after the connection broke. `None` if there is no
@@ -262,7 +265,7 @@ impl Handshake {
             Some(self.mode)
         } else {
             // The peer may not know encryption.
-            (self.mode != EncryptionMode::EncryptionRequired)
+            (self.mode == EncryptionMode::EncryptionPreferred)
                 .then_some(EncryptionMode::ClearPreferred)
         }
     }

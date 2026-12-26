@@ -273,7 +273,11 @@ impl Connection {
     }
 
     fn send_pieces(&mut self, torrent: &impl Torrent, now: Timestamp) {
-        let pieces = torrent.pieces();
+        let mut pieces = torrent.pieces();
+        if torrent.block_info().is_none() {
+            // Of zero pieces, we would have neither all nor none.
+            pieces.set_has_none();
+        }
         if self.supports_fast && pieces.has_all() {
             self.send(&Message::HaveAll, now);
         } else if self.supports_fast && pieces.has_none() {
@@ -1018,6 +1022,10 @@ mod tests {
         ] {
             assert_eq!(sent(&mut connect(&torrent, supports_fast, false)), expected);
         }
+        let magnet = Fake { info: None, pieces: Bitfield::new(0), ..Fake::new(false) };
+        assert_eq!(sent(&mut connect(&magnet, true, false)), ["HaveNone"]);
+        assert_eq!(sent(&mut connect(&magnet, false, false)), [""; 0]);
+
         let mut connection = connect(&Fake::new(true), true, true);
         assert_eq!(sent(&mut connection), ["Extended 0", "HaveAll"]);
         assert_eq!(connection.client(), "Transmission 4.0.0");

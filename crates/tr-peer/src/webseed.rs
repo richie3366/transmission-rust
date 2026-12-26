@@ -17,7 +17,8 @@ const BLOCKS_PER_TASK: usize = 64;
 const MAX_FAILURES: usize = 4;
 const REST_SECONDS: Timestamp = 120;
 
-const PARTIAL_CONTENT: u16 = 206;
+/// The HTTP status of an answer to a request for a part of a file.
+pub const PARTIAL_CONTENT: u16 = 206;
 
 /// The place of a byte in the files of a torrent.
 #[derive(Clone, Debug, PartialEq, Eq)]

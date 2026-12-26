@@ -235,6 +235,11 @@ impl KnownPeer {
     }
 
     #[must_use]
+    pub fn piece_data_at(&self) -> Timestamp {
+        self.piece_data_at
+    }
+
+    #[must_use]
     pub fn attempted_at(&self) -> Timestamp {
         self.attempted_at
     }

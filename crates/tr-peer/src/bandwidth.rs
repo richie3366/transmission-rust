@@ -237,6 +237,13 @@ impl Bandwidth {
         self.band(id, direction).map_or(Speed::ZERO, |band| band.pieces.speed(now_ms))
     }
 
+    /// Whether this node uses all of its own limit.
+    #[must_use]
+    pub fn is_maxed_out(&self, id: NodeId, direction: Direction, now_ms: u64) -> bool {
+        self.limit(id, direction)
+            .is_some_and(|limit| self.raw_speed(id, direction, now_ms) >= limit)
+    }
+
     /// Returns how many of `bytes` may be transferred now.
     #[must_use]
     pub fn clamp(&self, id: NodeId, direction: Direction, mut bytes: usize) -> usize {

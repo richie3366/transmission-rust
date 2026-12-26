@@ -46,3 +46,7 @@ Each entry is a deliberate change in behaviour. Anything else that differs is a 
 | Web seeds | `?`, `#` and `%` in file names are not escaped, so such files cannot be fetched | They are escaped |
 | Web seeds | Blocks that a banned web seed was fetching are never requested from others | They are requested again |
 | Web seeds | An empty answer is requested again without end | It counts as a failure |
+| Peers | A banned peer can come back by connecting to us | It is disconnected as soon as it tells its port |
+| Peers | After a piece failed its check, everybody who ever sent a part of it is blamed again if it fails once more | Only those who took part in the latest attempt are blamed |
+| Peers | If plain connections are preferred and uTP fails, TCP is not tried | TCP is tried |
+| Magnet links | If the first peer lies about the size of the torrent's description, the download never starts | The size that most peers name is used, and another one after a failure |

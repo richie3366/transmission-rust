@@ -10,9 +10,12 @@ publish.workspace = true
 [dependencies]
 log = "0.4"
 thiserror = "2"
+tokio = { version = "1", features = ["net", "rt", "sync"] }
 tr-base = { version = "4.2.0-dev", path = "../tr-base" }
 tr-crypto = { version = "4.2.0-dev", path = "../tr-crypto" }
 tr-metainfo = { version = "4.2.0-dev", path = "../tr-metainfo" }
+tr-net = { version = "4.2.0-dev", path = "../tr-net" }
+tr-utp = { version = "4.2.0-dev", path = "../tr-utp" }
 tr-variant = { version = "4.2.0-dev", path = "../tr-variant" }
 
 [lints]

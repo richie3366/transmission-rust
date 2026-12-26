@@ -13,8 +13,12 @@ tr-crypto = { path = "../../crates/tr-crypto" }
 tr-variant = { path = "../../crates/tr-variant" }
 
 [dev-dependencies]
+tokio = { version = "1", features = ["macros", "net", "rt", "time"] }
 tr-base = { path = "../../crates/tr-base" }
 tr-dht = { path = "../../crates/tr-dht" }
+tr-metainfo = { path = "../../crates/tr-metainfo" }
+tr-net = { path = "../../crates/tr-net" }
+tr-peer = { path = "../../crates/tr-peer" }
 tr-utp = { path = "../../crates/tr-utp" }
 
 [lints.rust]
