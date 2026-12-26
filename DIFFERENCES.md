@@ -24,3 +24,6 @@ Each entry is a deliberate change in behaviour. Anything else that differs is a 
 | uTP | Connections with ID 65535 never work | They work |
 | uTP | A peer that ignores the receive window can fill the memory | Its packets are dropped beyond twice the window |
 | uTP | A refused connection is reported as reset | It is reported as refused |
+| DHT | Fields are found by searching a message for text, so data such as a hash can be mistaken for a field | Messages are parsed |
+| DHT | Host names of the first nodes are looked up while everything else waits | They are looked up in the background, and saved nodes are contacted meanwhile |
+| DHT | Without IPv6, the public bootstrap servers are always contacted, even when IPv4 works well | Only address families that are in use count |

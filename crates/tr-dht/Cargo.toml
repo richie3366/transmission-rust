@@ -1,0 +1,22 @@
+[package]
+name = "tr-dht"
+description = "Distributed hash table for finding peers (BEP 5 and BEP 32) without network I/O"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+publish.workspace = true
+
+[dependencies]
+log = "0.4"
+thiserror = "2"
+tr-base = { version = "4.2.0-dev", path = "../tr-base" }
+tr-crypto = { version = "4.2.0-dev", path = "../tr-crypto" }
+tr-fs = { version = "4.2.0-dev", path = "../tr-fs" }
+tr-variant = { version = "4.2.0-dev", path = "../tr-variant" }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

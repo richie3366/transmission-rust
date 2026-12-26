@@ -9,6 +9,7 @@
 | `tr-metainfo` | Torrent files, magnet links, tracker lists, URLs, peer client names |
 | `tr-fs` | Atomic saves, open file pool, torrent data on disk, config lock, folders, scripts, watch folders |
 | `tr-utp` | Micro Transport Protocol: congestion control, retransmission, packet format. No I/O |
+| `tr-dht` | Distributed hash table: routing table, searches, announcements, saved state. No network I/O |
 | `tr-cli` | Locale, logging and output shared by the command-line programs |
 
 The programs themselves are in `bin/`.

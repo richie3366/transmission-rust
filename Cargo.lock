@@ -555,6 +555,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "tr-dht"
+version = "4.2.0-dev"
+dependencies = [
+ "log",
+ "tempfile",
+ "thiserror",
+ "tr-base",
+ "tr-crypto",
+ "tr-fs",
+ "tr-variant",
+]
+
+[[package]]
 name = "tr-fs"
 version = "4.2.0-dev"
 dependencies = [
@@ -579,6 +592,7 @@ dependencies = [
  "tempfile",
  "tr-base",
  "tr-crypto",
+ "tr-dht",
  "tr-utp",
  "tr-variant",
 ]
