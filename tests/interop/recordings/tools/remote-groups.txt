@@ -1,0 +1,12 @@
+$ transmission-remote SERVER -lg
+exit code: 0
+--- stdout
+slow: Upload speed limit: 50 kB/s, Download speed limit: unlimited, honors session bandwidth limits
+free: Upload speed limit: unlimited, Download speed limit: 12 MB/s, does not honor session bandwidth limits
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"method":"group-get","tag":6}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":6,"jsonrpc":"2.0","method":"group_get"}
+

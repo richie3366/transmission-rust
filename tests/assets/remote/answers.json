@@ -1,0 +1,132 @@
+{
+  "blocklist_update": {"blocklist_size": 393006},
+  "group_get": {"group": [
+    {"name": "slow", "upload_limited": true, "upload_limit": 50, "download_limited": false,
+     "download_limit": 100, "honors_session_limits": true},
+    {"name": "free", "upload_limited": false, "upload_limit": 0, "download_limited": true,
+     "download_limit": 12000, "honors_session_limits": false},
+    {"name": "broken"}
+  ]},
+  "port_test": {"port_is_open": true},
+  "session_get": {
+    "alt_speed_down": 500, "alt_speed_enabled": false, "alt_speed_time_begin": 545,
+    "alt_speed_time_day": 67, "alt_speed_time_enabled": true, "alt_speed_time_end": 1020,
+    "alt_speed_up": 50, "cache_size_mib": 4, "config_dir": "/config", "dht_enabled": true,
+    "download_dir": "/downloads", "encryption": "preferred", "idle_seeding_limit": 30,
+    "idle_seeding_limit_enabled": true, "lpd_enabled": false, "peer_limit_global": 200,
+    "peer_port": 51413, "pex_enabled": true, "port_forwarding_enabled": false,
+    "preferred_transports": ["utp", "tcp"], "rpc_version": 18, "rpc_version_minimum": 14,
+    "seed_ratio_limit": 1.5, "seed_ratio_limited": true, "sequential_download": false,
+    "speed_limit_down": 1500, "speed_limit_down_enabled": true, "speed_limit_up": 100,
+    "speed_limit_up_enabled": false, "start_added_torrents": true,
+    "trash_original_torrent_files": false, "version": "4.2.0"
+  },
+  "session_stats": {
+    "current_stats": {"uploaded_bytes": 123456789, "downloaded_bytes": 0, "seconds_active": 7261,
+                      "session_count": 1},
+    "cumulative_stats": {"uploaded_bytes": 9876543210, "downloaded_bytes": 12345678900,
+                         "seconds_active": 1234567, "session_count": 12}
+  },
+  "torrent_add": {"torrent_added": {"id": 7, "name": "new", "hash_string": "00"}},
+  "torrent_get": {"torrents": [
+    {
+      "id": 1, "name": "first ünïcode", "hash_string": "0123456789abcdef0123456789abcdef01234567",
+      "magnet_link": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
+      "labels": ["linux", "big, red"], "group": "slow", "status": 4, "is_finished": false,
+      "download_dir": "/downloads", "sequential_download": true,
+      "sequential_download_from_piece": 3, "percent_done": 0.98765, "eta": 7500,
+      "rate_download": 1234567, "rate_upload": 999, "have_unchecked": 1000,
+      "have_valid": 5000000000, "size_when_done": 6000000000, "desired_available": 500000000,
+      "left_until_done": 999999000, "total_size": 7000000000, "downloaded_ever": 5100000000,
+      "corrupt_ever": 32768, "uploaded_ever": 2550000000, "upload_ratio": 0.4999,
+      "error": 2, "error_string": "unregistered torrent", "peers_connected": 12,
+      "peers_getting_from_us": 2, "peers_sending_to_us": 5, "webseeds": ["http://w.example/"],
+      "webseeds_sending_to_us": 1, "added_date": 1600000300, "done_date": 0,
+      "start_date": 1600000301, "activity_date": 1700000000, "seconds_downloading": 86400,
+      "seconds_seeding": 0, "date_created": 1500000000, "is_private": true, "comment": "a comment",
+      "creator": "somebody", "source": "SRC", "piece_count": 100, "piece_size": 4194304,
+      "download_limited": true, "download_limit": 1500, "upload_limited": false,
+      "upload_limit": 9, "seed_ratio_mode": 1, "seed_ratio_limit": 2.5, "seed_idle_mode": 1,
+      "seed_idle_limit": 45, "honors_session_limits": true, "peer_limit": 50,
+      "bandwidth_priority": 1, "pieces": "/////////////////w==",
+      "files": [
+        {"name": "first/a.iso", "length": 5000000000, "bytes_completed": 4999999999},
+        {"name": "first/b.txt", "length": 1000, "bytes_completed": 10},
+        {"name": "first/c", "length": 123456, "bytes_completed": 123456}
+      ],
+      "priorities": [1, 0, -1], "wanted": [true, false, true],
+      "peers": [
+        {"address": "203.0.113.7", "client_name": "Transmission 4.0.6", "flag_str": "TDEH",
+         "progress": 0.5, "rate_to_client": 1234567, "rate_to_peer": 0},
+        {"address": "2001:db8::1", "client_name": "", "flag_str": "U", "progress": 1.0,
+         "rate_to_client": 0, "rate_to_peer": 1500},
+        {"address": "incomplete"}
+      ],
+      "tracker_stats": [
+        {"id": 0, "host": "a.example:80", "tier": 0, "is_backup": false, "announce_state": 1,
+         "has_announced": true, "last_announce_succeeded": true, "last_announce_timed_out": false,
+         "last_announce_peer_count": 40, "last_announce_result": "Success",
+         "last_announce_start_time": "NOW-9031", "last_announce_time": "NOW-9030",
+         "next_announce_time": "NOW+9030", "has_scraped": true, "last_scrape_succeeded": true,
+         "last_scrape_timed_out": false, "last_scrape_result": "", "last_scrape_time": "NOW-150",
+         "last_scrape_start_time": "NOW-150", "next_scrape_time": "NOW+90", "scrape_state": 1,
+         "seeder_count": 10, "leecher_count": 3, "download_count": 100},
+        {"id": 1, "host": "b.example:80", "tier": 1, "is_backup": false, "announce_state": 3,
+         "has_announced": true, "last_announce_succeeded": false, "last_announce_timed_out": false,
+         "last_announce_peer_count": 0, "last_announce_result": "Go away",
+         "last_announce_start_time": "NOW-90", "last_announce_time": "NOW-500000",
+         "next_announce_time": 0, "has_scraped": true, "last_scrape_succeeded": false,
+         "last_scrape_timed_out": false, "last_scrape_result": "Not today",
+         "last_scrape_time": "NOW-9030", "last_scrape_start_time": "NOW-90", "next_scrape_time": 0,
+         "scrape_state": 3, "seeder_count": -1, "leecher_count": -1, "download_count": -1},
+        {"id": 2, "host": "c.example:80", "tier": 2, "is_backup": false, "announce_state": 2,
+         "has_announced": true, "last_announce_succeeded": false, "last_announce_timed_out": true,
+         "last_announce_peer_count": 0, "last_announce_result": "", "last_announce_start_time": 0,
+         "last_announce_time": 0, "next_announce_time": 0, "has_scraped": true,
+         "last_scrape_succeeded": false, "last_scrape_timed_out": true, "last_scrape_result": "",
+         "last_scrape_time": 0, "last_scrape_start_time": 0, "next_scrape_time": 0,
+         "scrape_state": 2, "seeder_count": -1, "leecher_count": -1, "download_count": -1},
+        {"id": 3, "host": "d.example:80", "tier": 2, "is_backup": true, "announce_state": 0,
+         "has_announced": false, "last_announce_succeeded": false, "last_announce_timed_out": false,
+         "last_announce_peer_count": 0, "last_announce_result": "", "last_announce_start_time": 0,
+         "last_announce_time": 0, "next_announce_time": 0, "has_scraped": false,
+         "last_scrape_succeeded": false, "last_scrape_timed_out": false, "last_scrape_result": "",
+         "last_scrape_time": 0, "last_scrape_start_time": 0, "next_scrape_time": 0,
+         "scrape_state": 0, "seeder_count": -1, "leecher_count": -1, "download_count": -1}
+      ]
+    },
+    {
+      "id": 2, "name": "second", "hash_string": "1123456789abcdef0123456789abcdef01234567",
+      "magnet_link": "magnet:?xt=urn:btih:1123456789abcdef0123456789abcdef01234567",
+      "labels": [], "group": "", "status": 6, "is_finished": false, "download_dir": "/other",
+      "sequential_download": false, "sequential_download_from_piece": 0, "percent_done": 1.0,
+      "eta": -1, "rate_download": 0, "rate_upload": 54321, "have_unchecked": 0,
+      "have_valid": 123456, "size_when_done": 123456, "desired_available": 0,
+      "left_until_done": 0, "total_size": 123456, "downloaded_ever": 123456, "corrupt_ever": 0,
+      "uploaded_ever": 12345678, "upload_ratio": 100.0, "error": 0, "error_string": "",
+      "peers_connected": 1, "peers_getting_from_us": 1, "peers_sending_to_us": 0, "webseeds": [],
+      "webseeds_sending_to_us": 0, "added_date": 1600000100, "done_date": 1600000200,
+      "start_date": 1600000101, "activity_date": 1600000150, "seconds_downloading": 61,
+      "seconds_seeding": 7200, "date_created": 0, "is_private": false, "comment": "",
+      "creator": "", "source": "", "piece_count": 8, "piece_size": 16384,
+      "download_limited": false, "download_limit": 0, "upload_limited": true, "upload_limit": 20,
+      "seed_ratio_mode": 0, "seed_ratio_limit": 2.0, "seed_idle_mode": 2, "seed_idle_limit": 30,
+      "honors_session_limits": false, "peer_limit": 0, "bandwidth_priority": -1, "pieces": "oA==",
+      "files": [], "priorities": [], "wanted": [], "peers": [], "tracker_stats": []
+    },
+    {
+      "id": 3, "name": "third", "hash_string": "2123456789abcdef0123456789abcdef01234567",
+      "status": 2, "is_finished": false, "recheck_progress": 0.456, "eta": -2,
+      "rate_download": 0, "rate_upload": 0, "size_when_done": 0, "left_until_done": 0,
+      "total_size": 0, "upload_ratio": -1.0, "error": 0, "error_string": "",
+      "peers_getting_from_us": 0, "peers_sending_to_us": 0, "added_date": 1600000200,
+      "seed_ratio_mode": 2, "seed_idle_mode": 0
+    },
+    {
+      "id": 4, "name": "fourth", "status": 0, "is_finished": true, "eta": 40000000,
+      "rate_download": 0, "rate_upload": 0, "size_when_done": 3000, "left_until_done": 2990,
+      "total_size": 5000, "upload_ratio": -2.0, "error": 3, "error_string": "disk is full",
+      "peers_getting_from_us": 0, "peers_sending_to_us": 0, "added_date": 1600000400
+    }
+  ]}
+}

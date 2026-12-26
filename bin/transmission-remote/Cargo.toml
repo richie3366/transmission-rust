@@ -1,0 +1,22 @@
+[package]
+name = "transmission-remote"
+description = "Controls a running Transmission from the command line"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+jiff = "0.2"
+log = "0.4"
+tokio = { version = "1", features = ["net", "rt", "time"] }
+tr-base = { path = "../../crates/tr-base" }
+tr-cli = { path = "../../crates/tr-cli" }
+tr-crypto = { path = "../../crates/tr-crypto" }
+tr-getopt = { path = "../../crates/tr-getopt" }
+tr-rpc = { path = "../../crates/tr-rpc" }
+tr-variant = { path = "../../crates/tr-variant" }
+
+[lints]
+workspace = true

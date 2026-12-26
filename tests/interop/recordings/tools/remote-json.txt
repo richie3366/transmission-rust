@@ -1,0 +1,13 @@
+$ transmission-remote SERVER -j -st --exit
+exit code: 0
+--- stdout
+{"id":2,"jsonrpc":"2.0","result":{"cumulative_stats":{"downloaded_bytes":12345678900,"seconds_active":1234567,"session_count":12,"uploaded_bytes":9876543210},"current_stats":{"downloaded_bytes":0,"seconds_active":7261,"session_count":1,"uploaded_bytes":123456789}}}
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"method":"session-stats","tag":2}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":2,"jsonrpc":"2.0","method":"session_stats"}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"jsonrpc":"2.0","method":"session_close"}
+

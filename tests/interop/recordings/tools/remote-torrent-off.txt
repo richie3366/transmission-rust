@@ -1,0 +1,20 @@
+$ transmission-remote SERVER -t 0123456789abcdef0123456789abcdef01234567 -D -U -srd -isld -HL -nwg -Bn -SEQ -t 2 -SR -ISL -Bl -v --reannounce
+exit code: 0
+--- stdout
+SERVER/transmission/rpc returned a successful response
+SERVER/transmission/rpc returned a successful response
+SERVER/transmission/rpc returned a successful response
+SERVER/transmission/rpc returned a successful response
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"bandwidthPriority":0,"downloadLimited":false,"group":"","honorsSessionLimits":false,"ids":"0123456789abcdef0123456789abcdef01234567","seedIdleMode":0,"seedRatioMode":0,"sequential_download":false,"uploadLimited":false},"method":"torrent-set","tag":0}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"arguments":{"bandwidthPriority":0,"downloadLimited":false,"group":"","honorsSessionLimits":false,"ids":"0123456789abcdef0123456789abcdef01234567","seedIdleMode":0,"seedRatioMode":0,"sequential_download":false,"uploadLimited":false},"method":"torrent-set","tag":0}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"arguments":{"bandwidthPriority":-1,"ids":2,"seedIdleMode":2,"seedRatioMode":2},"method":"torrent-set","tag":0}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"arguments":{"ids":2},"method":"torrent-verify"}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"arguments":{"ids":2},"method":"torrent-reannounce"}
+

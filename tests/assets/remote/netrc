@@ -1,0 +1,4 @@
+machine other.example login no password no
+machine 127.0.0.1
+  login filed
+  password secret

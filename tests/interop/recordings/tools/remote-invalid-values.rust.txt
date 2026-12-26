@@ -1,0 +1,14 @@
+$ transmission-remote SERVER -e x -pr x -gsr x -gisl x -t 1 -sr x -isl x -tr x -pr x
+exit code: 1
+--- stderr
+Argument to '-e'/'--cache' should be an integer
+Argument to '-pr'/'--peers' should be an integer
+Argument to '-gsr'/'--global-seedratio' should be a number
+Argument to '-gisl'/'--global-idle-seeding-limit' should be an integer
+Argument to '-sr'/'--seedratio' should be a number
+Argument to '-isl'/'--idle-seeding-limit' should be an integer
+Argument to '-tr'/'--tracker-remove' should be an integer
+Argument to '-pr'/'--peers' should be an integer
+
+--- requests
+

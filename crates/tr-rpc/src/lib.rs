@@ -1,8 +1,9 @@
 //! Remote control of a session.
 //!
 //! [`execute`] runs a request, which may come from the [`server`] or from a program that has the
-//! session itself. There are two dialects: JSON-RPC 2.0, and the older one of version 4.
+//! session itself. [`client`] sends requests to others. There are two dialects: JSON-RPC 2.0, and the older one of version 4.
 
+pub mod client;
 mod dispatch;
 pub mod server;
 mod session_fields;

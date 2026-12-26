@@ -1,0 +1,11 @@
+$ transmission-remote SERVER -t1 --path a --rename b
+exit code: 1
+--- stdout
+Error: No such file
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"ids":1,"name":"b","path":"a"},"method":"torrent-rename-path","tag":0}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"arguments":{"ids":1,"name":"b","path":"a"},"method":"torrent-rename-path","tag":0}
+

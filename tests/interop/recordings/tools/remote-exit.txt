@@ -1,0 +1,11 @@
+$ transmission-remote SERVER --exit
+exit code: 0
+--- stdout
+SERVER/transmission/rpc acknowledged notification
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"method":"session-close"}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"jsonrpc":"2.0","method":"session_close"}
+

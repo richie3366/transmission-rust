@@ -1,0 +1,23 @@
+$ transmission-remote SERVER -st
+exit code: 0
+--- stdout
+
+CURRENT SESSION
+  Uploaded:   123.5 MB
+  Downloaded: None
+  Ratio:      Inf
+  Duration:   2 hours, 1 minute (7261 seconds)
+
+TOTAL
+  Started 12 times
+  Uploaded:   9.88 GB
+  Downloaded: 12.35 GB
+  Ratio:      0.80
+  Duration:   14 days (1234567 seconds)
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"method":"session-stats","tag":2}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":2,"jsonrpc":"2.0","method":"session_stats"}
+

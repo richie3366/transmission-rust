@@ -1,0 +1,39 @@
+$ transmission-remote SERVER -si
+exit code: 0
+--- stdout
+VERSION
+  Daemon version: 4.2.0
+  RPC version: 18
+  RPC minimum version: 14
+
+CONFIG
+  Configuration directory: /config
+  Download directory: /downloads
+  Listen port: 51413
+  Port forwarding enabled: No
+  Transport protocol preference: utp, tcp
+  Distributed hash table enabled: Yes
+  Local peer discovery enabled: No
+  Peer exchange allowed: Yes
+  Encryption: preferred
+  Maximum memory cache size: 4 MiB
+  Sequential download: No
+
+LIMITS
+  Peer limit: 200
+  Default seed ratio limit: 1.50
+  Default idle seeding time limit: 30 minutes
+  Upload speed limit: Unlimited (Disabled limit: 100 kB/s; Disabled turtle limit: 50 kB/s)
+  Download speed limit: 1.50 MB/s (Enabled limit: 1.50 MB/s; Disabled turtle limit: 500 kB/s)
+  Turtle schedule: 09:05 - 17:00  Sun Mon Sat 
+
+MISC
+  Autostart added torrents: Yes
+  Delete automatically added torrents: No
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"method":"session-get","tag":1}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":1,"jsonrpc":"2.0","method":"session_get"}
+

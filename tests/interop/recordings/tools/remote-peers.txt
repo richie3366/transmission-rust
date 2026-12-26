@@ -1,0 +1,16 @@
+$ transmission-remote SERVER -t 1,2 -pi
+exit code: 0
+--- stdout
+Address                                   Flags         Done      Down        Up  Client
+203.0.113.7                               TDEH          50.0    1234.6       0.0  Transmission 4.0.6
+2001:db8::1                               U             100        0.0       1.5  
+
+Address                                   Flags         Done      Down        Up  Client
+
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"fields":["peers"],"ids":[1,2]},"method":"torrent-get","tag":8}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":8,"jsonrpc":"2.0","method":"torrent_get","params":{"fields":["peers"],"ids":[1,2]}}
+

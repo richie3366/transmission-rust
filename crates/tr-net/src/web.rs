@@ -102,12 +102,17 @@ pub struct Client {
     connections: Arc<Semaphore>,
 }
 
+/// Must be called before the first connection with TLS. It can be called again.
+pub fn install_tls_provider() {
+    // Fails if a provider was installed already, which is fine.
+    #[expect(deprecated, reason = "the replacement needs a C compiler and more licences")]
+    let _ = rustls::crypto::ring::default_provider().install_default();
+}
+
 impl Client {
     #[must_use]
     pub fn new(options: Options) -> Self {
-        // Fails if a provider was installed already, which is fine.
-        #[expect(deprecated, reason = "the replacement needs a C compiler and more licences")]
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        install_tls_provider();
         let cookies = options.cookie_file.as_deref().and_then(read_cookies).map(Arc::new);
         Self {
             state: Arc::new(Mutex::new(State {

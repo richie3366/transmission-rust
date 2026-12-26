@@ -1,0 +1,11 @@
+$ transmission-remote SERVER --blocklist-update
+exit code: 0
+--- stdout
+Blocklist size: 393006
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"method":"blocklist-update","tag":13}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":13,"jsonrpc":"2.0","method":"blocklist_update"}
+

@@ -1,0 +1,11 @@
+$ transmission-remote SERVER -AS -ASC -C -et -M -O -X -Y --no-torrent-done-script --no-torrent-done-seeding-script -GSR -GISL --no-utp --no-start-paused --no-trash-torrent -D -U -SEQ --preferred-transports tcp,utp -ep
+exit code: 0
+--- stdout
+SERVER/transmission/rpc returned a successful response
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"alt-speed-enabled":false,"alt-speed-time-enabled":false,"dht-enabled":false,"encryption":"preferred","idle-seeding-limit-enabled":false,"incomplete-dir-enabled":false,"lpd-enabled":false,"pex-enabled":false,"port-forwarding-enabled":false,"preferred_transports":["tcp","utp"],"script-torrent-done-enabled":false,"script-torrent-done-seeding-enabled":false,"seedRatioLimited":false,"sequential_download":false,"speed-limit-down-enabled":false,"speed-limit-up-enabled":false,"start-added-torrents":true,"trash-original-torrent-files":false,"utp-enabled":false},"method":"session-set","tag":0}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"arguments":{"alt-speed-enabled":false,"alt-speed-time-enabled":false,"dht-enabled":false,"encryption":"preferred","idle-seeding-limit-enabled":false,"incomplete-dir-enabled":false,"lpd-enabled":false,"pex-enabled":false,"port-forwarding-enabled":false,"preferred_transports":["tcp","utp"],"script-torrent-done-enabled":false,"script-torrent-done-seeding-enabled":false,"seedRatioLimited":false,"sequential_download":false,"speed-limit-down-enabled":false,"speed-limit-up-enabled":false,"start-added-torrents":true,"trash-original-torrent-files":false,"utp-enabled":false},"method":"session-set","tag":0}
+

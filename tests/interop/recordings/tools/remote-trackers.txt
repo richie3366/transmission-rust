@@ -1,0 +1,36 @@
+$ transmission-remote SERVER -t active -it
+exit code: 0
+--- stdout
+
+  Tracker 0: a.example:80
+  Active in tier 0
+  Got a list of 40 peers 2 hours, 30 minutes
+  Asking for more peers in 2 hours, 30 minutes
+  Tracker had 10 seeders and 3 leechers 2 minutes, 30 seconds
+  Asking for peer counts in 1 minute, 30 seconds
+
+  Tracker 1: b.example:80
+  Active in tier 1
+  Got an error 'Go away' 5 days
+  Asking for more peers now... 1 minute, 30 seconds
+  Got a scrape error 'Not today' 2 hours, 30 minutes
+  Asking for peer counts now... 1 minute, 30 seconds
+
+  Tracker 2: c.example:80
+  Active in tier 2
+  Peer list request timed out; will retry
+  Queued to ask for more peers
+  Tracker scrape timed out; will retry
+  Queued to ask for peer counts
+
+  Tracker 3: d.example:80
+  Backup on tier 2
+
+
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"fields":["trackerStats"],"ids":"recently-active"},"method":"torrent-get","tag":12}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":12,"jsonrpc":"2.0","method":"torrent_get","params":{"fields":["tracker_stats"],"ids":"recently_active"}}
+

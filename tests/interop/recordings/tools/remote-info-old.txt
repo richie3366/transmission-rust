@@ -1,0 +1,148 @@
+$ transmission-remote SERVER -tall -i
+exit code: 0
+--- stdout
+NAME
+  Id: 1
+  Name: first ünïcode
+  Hash: 0123456789abcdef0123456789abcdef01234567
+  Magnet: magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567
+  Labels: linux, big, red
+  Bandwidth group: slow
+
+TRANSFER
+  State: Up & Down
+  Location: /downloads
+  Sequential Download: Yes
+  Sequential Download from piece: 3
+  Percent Done: 98.7%
+  ETA: 2 hours, 5 minutes (7500 seconds)
+  Download Speed: 1.23 MB/s
+  Upload Speed: 999 B/s
+  Have: 5 GB (5 GB verified)
+  Availability: 91.6%
+  Total size: 7 GB (6 GB wanted)
+  Downloaded: 5.10 GB (+32.77 kB discarded after failed checksum)
+  Uploaded: 2.55 GB
+  Ratio: 0.42
+  Tracker gave an error: unregistered torrent
+  Peers: connected to 12, uploading to 2, downloading from 5
+  Web Seeds: downloading from 1 of 1 web seeds
+
+HISTORY
+  Date added:       Sun Sep 13 12:31:40 2020
+  Date started:     Sun Sep 13 12:31:41 2020
+  Latest activity:  Tue Nov 14 22:13:20 2023
+  Downloading Time: 1 day (86400 seconds)
+
+ORIGINS
+  Date created: Fri Jul 14 02:40:00 2017
+  Public torrent: No
+  Comment: a comment
+  Creator: somebody
+  Source: SRC
+  Piece Count: 100
+  Piece Size: 4 MiB
+
+LIMITS & BANDWIDTH
+  Download Limit: 1.50 MB/s
+  Upload Limit: Unlimited
+  Ratio Limit: 2.50
+  Idle Limit: 45 minutes
+  Honors Session Limits: Yes
+  Peer limit: 50
+  Bandwidth Priority: High
+
+NAME
+  Id: 2
+  Name: second
+  Hash: 1123456789abcdef0123456789abcdef01234567
+  Magnet: magnet:?xt=urn:btih:1123456789abcdef0123456789abcdef01234567
+  Labels: 
+
+TRANSFER
+  State: Seeding
+  Location: /other
+  Sequential Download: No
+  Sequential Download from piece: 0
+  Percent Done: 100%
+  ETA: 0 seconds (0 seconds)
+  Download Speed: 0 B/s
+  Upload Speed: 54.32 kB/s
+  Have: 123.5 kB (123.5 kB verified)
+  Availability: 100%
+  Total size: 123.5 kB (123.5 kB wanted)
+  Downloaded: 123.5 kB
+  Uploaded: 12.35 MB
+  Ratio: 100
+  Peers: connected to 1, uploading to 1, downloading from 0
+
+HISTORY
+  Date added:       Sun Sep 13 12:28:20 2020
+  Date finished:    Sun Sep 13 12:30:00 2020
+  Date started:     Sun Sep 13 12:28:21 2020
+  Latest activity:  Sun Sep 13 12:29:10 2020
+  Downloading Time: 1 minute, 1 seconds (61 seconds)
+  Seeding Time:     2 hours (7200 seconds)
+
+ORIGINS
+  Public torrent: Yes
+  Piece Count: 8
+  Piece Size: 16 KiB
+
+LIMITS & BANDWIDTH
+  Download Limit: Unlimited
+  Upload Limit: 20 kB/s
+  Ratio Limit: Default
+  Idle Limit: Unlimited
+  Honors Session Limits: No
+  Peer limit: 0
+  Bandwidth Priority: Low
+
+NAME
+  Id: 3
+  Name: third
+  Hash: 2123456789abcdef0123456789abcdef01234567
+
+TRANSFER
+  State: Verifying (45%)
+  ETA: 0 seconds (0 seconds)
+  Download Speed: 0 B/s
+  Upload Speed: 0 B/s
+  Availability: None
+  Total size: None (None wanted)
+
+HISTORY
+  Date added:       Sun Sep 13 12:30:00 2020
+
+ORIGINS
+
+LIMITS & BANDWIDTH
+  Ratio Limit: Unlimited
+  Idle Limit: Default
+
+NAME
+  Id: 4
+  Name: fourth
+
+TRANSFER
+  State: Finished
+  ETA: 462 days (40000000 seconds)
+  Download Speed: 0 B/s
+  Upload Speed: 0 B/s
+  Total size: 5 kB (3 kB wanted)
+  Error: disk is full
+
+HISTORY
+  Date added:       Sun Sep 13 12:33:20 2020
+
+ORIGINS
+
+LIMITS & BANDWIDTH
+
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"fields":["activityDate","addedDate","bandwidthPriority","comment","corruptEver","creator","dateCreated","desiredAvailable","doneDate","downloadDir","downloadedEver","downloadLimit","downloadLimited","error","errorString","eta","group","hashString","haveUnchecked","haveValid","honorsSessionLimits","id","isFinished","isPrivate","labels","leftUntilDone","magnetLink","name","peersConnected","peersGettingFromUs","peersSendingToUs","peer-limit","percentDone","pieceCount","pieceSize","rateDownload","rateUpload","recheckProgress","secondsDownloading","secondsSeeding","seedIdleMode","seedIdleLimit","seedRatioMode","seedRatioLimit","sequential_download","sequential_download_from_piece","sizeWhenDone","source","startDate","status","totalSize","uploadedEver","uploadLimit","uploadLimited","uploadRatio","webseeds","webseedsSendingToUs"]},"method":"torrent-get","tag":3}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"arguments":{"fields":["activityDate","addedDate","bandwidthPriority","comment","corruptEver","creator","dateCreated","desiredAvailable","doneDate","downloadDir","downloadedEver","downloadLimit","downloadLimited","error","errorString","eta","group","hashString","haveUnchecked","haveValid","honorsSessionLimits","id","isFinished","isPrivate","labels","leftUntilDone","magnetLink","name","peersConnected","peersGettingFromUs","peersSendingToUs","peer-limit","percentDone","pieceCount","pieceSize","rateDownload","rateUpload","recheckProgress","secondsDownloading","secondsSeeding","seedIdleMode","seedIdleLimit","seedRatioMode","seedRatioLimit","sequential_download","sequential_download_from_piece","sizeWhenDone","source","startDate","status","totalSize","uploadedEver","uploadLimit","uploadLimited","uploadRatio","webseeds","webseedsSendingToUs"]},"method":"torrent-get","tag":3}
+

@@ -1,0 +1,17 @@
+$ transmission-remote SERVER -t 1 --move /a --find /b -a x --find /c
+exit code: 0
+--- stdout
+SERVER/transmission/rpc returned a successful response
+SERVER/transmission/rpc returned a successful response
+SERVER/transmission/rpc returned a successful response
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"ids":1,"location":"/a","move":true},"method":"torrent-set-location","tag":0}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":0,"jsonrpc":"2.0","method":"torrent_set_location","params":{"ids":1,"location":"/a","move":true}}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":0,"jsonrpc":"2.0","method":"torrent_set_location","params":{"ids":1,"location":"/b","move":false}}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":11,"jsonrpc":"2.0","method":"torrent_add","params":{"download_dir":"/c","filename":"x"}}
+

@@ -1,0 +1,17 @@
+$ transmission-remote SERVER -d 9 -a http://a.example/x.torrent -w /d -L a -g 1 -Bh -S -seq 3 -sr 2
+exit code: 0
+--- stdout
+SERVER/transmission/rpc returned a successful response
+SERVER/transmission/rpc returned a successful response
+SERVER/transmission/rpc returned a successful response
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"speed-limit-down":9,"speed-limit-down-enabled":true},"method":"session-set","tag":0}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":0,"jsonrpc":"2.0","method":"session_set","params":{"speed_limit_down":9,"speed_limit_down_enabled":true}}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":11,"jsonrpc":"2.0","method":"torrent_add","params":{"bandwidth_priority":1,"download_dir":"/d","filename":"http://a.example/x.torrent","files_wanted":[1],"labels":["a"],"paused":true,"sequential_download":true,"sequential_download_from_piece":3}}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":0,"jsonrpc":"2.0","method":"torrent_set","params":{"ids":7,"seed_ratio_limit":2.0,"seed_ratio_mode":1}}
+

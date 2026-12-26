@@ -1,0 +1,16 @@
+$ transmission-remote SERVER -e x -pr x -gsr x -gisl x -t 1 -sr x -isl x -tr x -pr x
+exit code: 1
+--- stdout
+SERVER/transmission/rpc returned a successful response
+SERVER/transmission/rpc returned a successful response
+
+--- stderr
+Argument to '-e'/'--cache' should be an integerArgument to '-pr'/'--peers' should be an integerArgument to '-gsr'/'--global-seedratio' should be a numberArgument to '-gisl'/'--global-idle-seeding-limit' should be an integerArgument to '-sr'/'--seedratio' should be a numberArgument to '-isl'/'--idle-seeding-limit' should be an integerArgument to '-tr'/'--tracker-remove' should be an integerArgument to '-pr'/'--peers' should be an integer
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"ids":1},"method":"torrent-set","tag":0}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":0,"jsonrpc":"2.0","method":"torrent_set","params":{"ids":1}}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":0,"jsonrpc":"2.0","method":"session_set","params":{}}
+

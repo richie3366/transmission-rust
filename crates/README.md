@@ -14,7 +14,7 @@
 | `tr-tracker` | Trackers over HTTP and UDP: when to announce and scrape, tiers, retries |
 | `tr-peer` | Peers and web seeds: handshake, encryption, messages, choice of blocks and peers, bandwidth. `manager` owns the sockets, the rest performs no I/O |
 | `tr-core` | The session: torrents, saved state, settings, queue, limits, verification, scripts, and the main loop that connects all of the above. `SessionHandle` is the way in from other threads |
-| `tr-rpc` | Remote control: all RPC methods in both dialects, and the HTTP server with the web interface |
+| `tr-rpc` | Remote control: all RPC methods in both dialects, the HTTP server with the web interface, and a client for other sessions |
 | `tr-cli` | Locale, logging and output shared by the command-line programs |
 
 The programs themselves are in `bin/`.

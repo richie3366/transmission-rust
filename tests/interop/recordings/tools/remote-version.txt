@@ -1,0 +1,6 @@
+$ transmission-remote -l -V
+exit code: 0
+--- stderr
+Unable to send request to 'http://localhost:9091/transmission/rpc': Couldn't connect to server
+transmission-remote 4.2.0-dev (hidden)
+

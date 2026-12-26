@@ -11,6 +11,8 @@ use tr_crypto::hash::sha1;
 use tr_variant::{Variant, benc, json};
 
 use crate::root;
+use crate::server::Kind::{Current, Locked, Old};
+use crate::server::{self, Server};
 
 /// One run of a program in a folder of its own.
 #[derive(Clone, Copy, Debug)]
@@ -22,6 +24,8 @@ pub struct Case {
     pub assets: &'static [&'static str],
     /// `LC_ALL`. Only macOS is sure to have every locale.
     pub locale: Option<&'static str>,
+    /// Starts this server, and puts its address where the arguments say `SERVER`.
+    pub server: Option<server::Kind>,
 }
 
 const fn case(
@@ -30,7 +34,7 @@ const fn case(
     args: &'static [&'static str],
     assets: &'static [&'static str],
 ) -> Case {
-    Case { name, program, args, assets, locale: None }
+    Case { name, program, args, assets, locale: None, server: None }
 }
 
 const fn show(name: &'static str, args: &'static [&'static str], asset: &'static [&str]) -> Case {
@@ -47,6 +51,18 @@ const fn edit(name: &'static str, args: &'static [&'static str], asset: &'static
 
 const fn daemon(name: &'static str, args: &'static [&'static str]) -> Case {
     case(name, "transmission-daemon", args, &["daemon/settings.json"])
+}
+
+const fn remote(name: &'static str, args: &'static [&'static str]) -> Case {
+    case(name, "transmission-remote", args, &[])
+}
+
+const fn with_server(
+    name: &'static str,
+    args: &'static [&'static str],
+    kind: server::Kind,
+) -> Case {
+    Case { server: Some(kind), ..remote(name, args) }
 }
 
 const ALICE: &[&str] = &["alice_in_wonderland_librivox_archive.torrent"];
@@ -278,6 +294,260 @@ pub const CASES: &[Case] = &[
     ),
     daemon("daemon-old-log-levels", &["-g", ".", "-d", "--log-debug", "--log-info", "--log-error"]),
     daemon("daemon-bad-log-file", &["-g", ".", "-d", "-e", "missing/log"]),
+    remote("remote-help", &["-h"]),
+    remote("remote-version", &["-l", "-V"]),
+    remote("remote-no-arguments", &[]),
+    remote("remote-refused", &["127.0.0.1:1", "-l"]),
+    remote("remote-missing-argument", &["127.0.0.1:1", "-ids", "-t"]),
+    remote("remote-word", &["127.0.0.1:1", "word"]),
+    remote("remote-not-a-number", &["127.0.0.1:1", "-asd", "x"]),
+    with_server("remote-list", &["SERVER", "-l"], Current),
+    with_server("remote-list-old", &["SERVER", "-l"], Old),
+    with_server("remote-info", &["SERVER", "-t", "all", "-i"], Current),
+    with_server("remote-info-old", &["SERVER", "-tall", "-i"], Old),
+    with_server("remote-info-without-torrent", &["SERVER", "-i"], Current),
+    with_server("remote-files", &["SERVER", "-t", "1", "-f"], Current),
+    with_server("remote-peers", &["SERVER", "-t", "1,2", "-pi"], Current),
+    with_server("remote-pieces", &["SERVER", "-t", "1-2", "-ic"], Current),
+    with_server("remote-trackers", &["SERVER", "-t", "active", "-it"], Current),
+    with_server("remote-session", &["SERVER", "-si"], Current),
+    with_server("remote-session-old", &["SERVER", "-si"], Old),
+    with_server("remote-stats", &["SERVER", "-st"], Current),
+    with_server("remote-groups", &["SERVER", "-lg"], Current),
+    with_server("remote-port-test", &["SERVER", "-pt"], Current),
+    with_server("remote-blocklist", &["SERVER", "--blocklist-update"], Current),
+    with_server("remote-json", &["SERVER", "-j", "-st", "--exit"], Current),
+    with_server("remote-exit", &["SERVER", "--exit"], Current),
+    with_server("remote-exit-old", &["SERVER", "--exit"], Old),
+    with_server("remote-filter", &["SERVER", "-F", "l:linux", "-ids", "-S"], Current),
+    with_server("remote-filter-negated", &["SERVER", "-F", "~l:linux", "-ids", "-v"], Current),
+    with_server("remote-filter-nothing", &["SERVER", "-F", "n:nonsense", "-ids", "-s"], Current),
+    with_server("remote-filter-ratio", &["SERVER", "-F", "r:0.4", "-ids"], Old),
+    with_server("remote-filter-partial", &["SERVER", "-Fw", "-ids", "-F", "u", "-ids"], Current),
+    with_server(
+        "remote-session-on",
+        &[
+            "SERVER",
+            "-as",
+            "-asd",
+            "10",
+            "-asu",
+            "20",
+            "-asc",
+            "--alt-speed-time-begin",
+            "0930",
+            "--alt-speed-time-end",
+            "1700",
+            "--alt-speed-days",
+            "1-3,7",
+            "-c",
+            "/i",
+            "-e",
+            "9",
+            "-er",
+            "-m",
+            "-o",
+            "-p",
+            "99",
+            "-P",
+            "-x",
+            "-y",
+            "--torrent-done-script",
+            "/s",
+            "--torrent-done-seeding-script",
+            "/t",
+            "-gsr",
+            "1.5",
+            "-gisl",
+            "7",
+            "--utp",
+            "--start-paused",
+            "--trash-torrent",
+            "-w",
+            "/d",
+            "-d",
+            "5",
+            "-u",
+            "6",
+            "-pr",
+            "8",
+            "-seq",
+            "2",
+        ],
+        Current,
+    ),
+    with_server(
+        "remote-session-off",
+        &[
+            "SERVER",
+            "-AS",
+            "-ASC",
+            "-C",
+            "-et",
+            "-M",
+            "-O",
+            "-X",
+            "-Y",
+            "--no-torrent-done-script",
+            "--no-torrent-done-seeding-script",
+            "-GSR",
+            "-GISL",
+            "--no-utp",
+            "--no-start-paused",
+            "--no-trash-torrent",
+            "-D",
+            "-U",
+            "-SEQ",
+            "--preferred-transports",
+            "tcp,utp",
+            "-ep",
+        ],
+        Old,
+    ),
+    with_server(
+        "remote-torrent-on",
+        &[
+            "SERVER",
+            "-t",
+            "1,3-4",
+            "-d",
+            "5",
+            "-u",
+            "6",
+            "-pr",
+            "8",
+            "-sr",
+            "1.5",
+            "-isl",
+            "7",
+            "-hl",
+            "-g",
+            "0-2",
+            "-G",
+            "all",
+            "-L",
+            "a,b",
+            "-L",
+            "c",
+            "-bwg",
+            "slow",
+            "-ph",
+            "1",
+            "-pn",
+            "2",
+            "-pl",
+            "3",
+            "-Bh",
+            "-td",
+            "http://a.example/",
+            "-td",
+            "http://b.example/",
+            "-tr",
+            "4",
+            "-seq",
+        ],
+        Current,
+    ),
+    with_server(
+        "remote-torrent-off",
+        &[
+            "SERVER",
+            "-t",
+            "0123456789abcdef0123456789abcdef01234567",
+            "-D",
+            "-U",
+            "-srd",
+            "-isld",
+            "-HL",
+            "-nwg",
+            "-Bn",
+            "-SEQ",
+            "-t",
+            "2",
+            "-SR",
+            "-ISL",
+            "-Bl",
+            "-v",
+            "--reannounce",
+        ],
+        Old,
+    ),
+    with_server(
+        "remote-add-address",
+        &[
+            "SERVER",
+            "-d",
+            "9",
+            "-a",
+            "http://a.example/x.torrent",
+            "-w",
+            "/d",
+            "-L",
+            "a",
+            "-g",
+            "1",
+            "-Bh",
+            "-S",
+            "-seq",
+            "3",
+            "-sr",
+            "2",
+        ],
+        Current,
+    ),
+    Case {
+        assets: &["perfect-pieces.torrent"],
+        ..with_server("remote-add-file", &["SERVER", "-a", "perfect-pieces.torrent"], Current)
+    },
+    with_server("remote-add-two", &["SERVER", "-a", "one", "two", "-s", "-hl"], Current),
+    with_server("remote-add-twice", &["SERVER", "-a", "one", "-a", "two", "-t", "5", "-s"], Old),
+    with_server("remote-actions", &["SERVER", "-t", "1", "-s", "-S", "-v", "-rad", "-r"], Current),
+    with_server(
+        "remote-locations",
+        &["SERVER", "-t", "1", "--move", "/a", "--find", "/b", "-a", "x", "--find", "/c"],
+        Current,
+    ),
+    with_server("remote-error", &["SERVER", "-t1", "--path", "a", "--rename", "b"], Current),
+    with_server("remote-error-old", &["SERVER", "-t1", "--path", "a", "--rename", "b"], Old),
+    with_server("remote-login", &["SERVER", "-n", "me:secret", "-pt"], Locked),
+    with_server("remote-login-without-password", &["SERVER", "-n", "me", "-pt"], Locked),
+    with_server("remote-login-in-address", &["http://a:b@SERVER/transmission", "-pt"], Locked),
+    with_server(
+        "remote-login-twice",
+        &["http://a:b@SERVER/transmission", "-n", "me:secret", "-pt"],
+        Locked,
+    ),
+    Case {
+        assets: &["remote/netrc"],
+        ..with_server("remote-login-from-file", &["SERVER", "-N", "netrc", "-pt"], Locked)
+    },
+    with_server("remote-login-missing", &["SERVER", "-pt"], Locked),
+    with_server("remote-address-with-slash", &["http://SERVER/transmission/", "-pt"], Current),
+    with_server(
+        "remote-invalid-values",
+        &[
+            "SERVER", "-e", "x", "-pr", "x", "-gsr", "x", "-gisl", "x", "-t", "1", "-sr", "x",
+            "-isl", "x", "-tr", "x", "-pr", "x",
+        ],
+        Current,
+    ),
+    with_server(
+        "remote-invalid-times",
+        &[
+            "SERVER",
+            "--alt-speed-time-begin",
+            "9",
+            "--alt-speed-time-end",
+            "2460",
+            "--alt-speed-days",
+            "8",
+            "-t",
+            "1",
+            "-g",
+            "",
+        ],
+        Current,
+    ),
 ];
 
 /// Creates the files that every scenario can use.
@@ -372,6 +642,12 @@ fn normalize(text: &[u8], folder: &Path) -> String {
         let line = line.rsplit('\r').next().unwrap_or(line);
         let line =
             line.strip_prefix("Piece ").and_then(|l| l.split_once("...")).map_or(line, |p| p.1);
+        // The exact number of seconds since something happened is a matter of luck.
+        let is_relative = line.contains(" ago") || line.contains("Asking for ");
+        if let Some((text, _)) = line.split_once(" (").filter(|_| is_relative) {
+            let _ = writeln!(out, "{text}");
+            continue;
+        }
         match line.split_once("4.2.0-dev (") {
             Some((before, after)) => {
                 let after = after.split_once(')').map_or("", |(_, after)| after);
@@ -391,13 +667,18 @@ pub fn run(case: &Case, programs: &dyn Fn(&str) -> PathBuf) -> String {
     prepare(&folder, case);
     let before = snapshot(&folder);
 
+    let server = case.server.map(Server::start);
+    let address = server.as_ref().map(|server| format!("127.0.0.1:{}", server.port));
+    let address = address.as_deref().unwrap_or("SERVER");
+
     let output = Command::new(programs(case.program))
-        .args(case.args)
+        .args(case.args.iter().map(|arg| arg.replace("SERVER", address)))
         .current_dir(&folder)
         .env("TZ", "UTC")
         .env("HOME", &folder)
         .env_remove("XDG_CONFIG_HOME")
         .env_remove("TRANSMISSION_HOME")
+        .env_remove("http_proxy")
         .env("LC_ALL", case.locale.unwrap_or("C"))
         .output()
         .expect("run program");
@@ -405,10 +686,13 @@ pub fn run(case: &Case, programs: &dyn Fn(&str) -> PathBuf) -> String {
     let mut out = format!("$ {} {}\n", case.program, case.args.join(" "));
     let _ = writeln!(out, "exit code: {}", output.status.code().unwrap_or(-1));
     for (name, text) in [("stdout", &output.stdout), ("stderr", &output.stderr)] {
-        let text = normalize(text, &folder);
+        let text = normalize(text, &folder).replace(address, "SERVER");
         if !text.is_empty() {
             let _ = writeln!(out, "--- {name}\n{text}");
         }
+    }
+    if let Some(server) = server {
+        let _ = writeln!(out, "--- requests\n{}", server.log());
     }
     for (path, contents) in snapshot(&folder) {
         if before.get(&path) != Some(&contents) {

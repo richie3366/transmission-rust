@@ -2,6 +2,7 @@
 
 pub mod cpp;
 pub mod daemon;
+pub mod server;
 pub mod tools;
 
 use std::path::{Path, PathBuf};
@@ -24,8 +25,13 @@ pub fn cpp_program(name: &str) -> PathBuf {
     root().join("build/cpp").join(folder).join(name)
 }
 
-const PROGRAMS: [&str; 4] =
-    ["transmission-create", "transmission-daemon", "transmission-edit", "transmission-show"];
+const PROGRAMS: [&str; 5] = [
+    "transmission-create",
+    "transmission-daemon",
+    "transmission-edit",
+    "transmission-remote",
+    "transmission-show",
+];
 
 /// Builds the programs of this port and returns the path of each by its name.
 ///

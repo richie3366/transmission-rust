@@ -1,0 +1,5 @@
+$ transmission-remote 127.0.0.1:1 -l
+exit code: 1
+--- stderr
+Unable to send request to 'http://127.0.0.1:1/transmission/rpc': Couldn't connect to server
+

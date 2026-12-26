@@ -1,0 +1,15 @@
+$ transmission-remote SERVER -t 1-2 -ic
+exit code: 0
+--- stdout
+  11111111 11111111 11111111 11111111 11111111 11111111 11111111 11111111 
+  11111111 11111111 11111111 11111111 1111 
+
+  10100000 
+
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"fields":["pieces","pieceCount"],"ids":[1,2]},"method":"torrent-get","tag":9}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":9,"jsonrpc":"2.0","method":"torrent_get","params":{"fields":["pieces","piece_count"],"ids":[1,2]}}
+

@@ -1,0 +1,17 @@
+$ transmission-remote SERVER -a one two -s -hl
+exit code: 0
+--- stdout
+SERVER/transmission/rpc returned a successful response
+SERVER/transmission/rpc returned a successful response
+SERVER/transmission/rpc returned a successful response
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"filename":"one","paused":false},"method":"torrent-add","tag":11}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":11,"jsonrpc":"2.0","method":"torrent_add","params":{"filename":"one","paused":false}}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":11,"jsonrpc":"2.0","method":"torrent_add","params":{"filename":"two","paused":false}}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":0,"jsonrpc":"2.0","method":"torrent_set","params":{"honors_session_limits":true,"ids":7}}
+

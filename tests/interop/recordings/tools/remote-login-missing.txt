@@ -1,0 +1,7 @@
+$ transmission-remote SERVER -pt
+exit code: 1
+--- stderr
+Unexpected response: No entry
+
+--- requests
+

@@ -1,0 +1,11 @@
+$ transmission-remote SERVER -F r:0.4 -ids
+exit code: 0
+--- stdout
+1,2,
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"fields":["activityDate","addedDate","bandwidthPriority","comment","corruptEver","creator","dateCreated","desiredAvailable","doneDate","downloadDir","downloadedEver","downloadLimit","downloadLimited","error","errorString","eta","group","hashString","haveUnchecked","haveValid","honorsSessionLimits","id","isFinished","isPrivate","labels","leftUntilDone","magnetLink","name","peersConnected","peersGettingFromUs","peersSendingToUs","peer-limit","percentDone","pieceCount","pieceSize","rateDownload","rateUpload","recheckProgress","secondsDownloading","secondsSeeding","seedIdleMode","seedIdleLimit","seedRatioMode","seedRatioLimit","sequential_download","sequential_download_from_piece","sizeWhenDone","source","startDate","status","totalSize","uploadedEver","uploadLimit","uploadLimited","uploadRatio","webseeds","webseedsSendingToUs"]},"method":"torrent-get","tag":5}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"arguments":{"fields":["activityDate","addedDate","bandwidthPriority","comment","corruptEver","creator","dateCreated","desiredAvailable","doneDate","downloadDir","downloadedEver","downloadLimit","downloadLimited","error","errorString","eta","group","hashString","haveUnchecked","haveValid","honorsSessionLimits","id","isFinished","isPrivate","labels","leftUntilDone","magnetLink","name","peersConnected","peersGettingFromUs","peersSendingToUs","peer-limit","percentDone","pieceCount","pieceSize","rateDownload","rateUpload","recheckProgress","secondsDownloading","secondsSeeding","seedIdleMode","seedIdleLimit","seedRatioMode","seedRatioLimit","sequential_download","sequential_download_from_piece","sizeWhenDone","source","startDate","status","totalSize","uploadedEver","uploadLimit","uploadLimited","uploadRatio","webseeds","webseedsSendingToUs"]},"method":"torrent-get","tag":5}
+

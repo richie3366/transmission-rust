@@ -1,0 +1,14 @@
+$ transmission-remote SERVER -F ~l:linux -ids -v
+exit code: 0
+--- stdout
+2,3,4,
+SERVER/transmission/rpc acknowledged notification
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"fields":["activityDate","addedDate","bandwidthPriority","comment","corruptEver","creator","dateCreated","desiredAvailable","doneDate","downloadDir","downloadedEver","downloadLimit","downloadLimited","error","errorString","eta","group","hashString","haveUnchecked","haveValid","honorsSessionLimits","id","isFinished","isPrivate","labels","leftUntilDone","magnetLink","name","peersConnected","peersGettingFromUs","peersSendingToUs","peer-limit","percentDone","pieceCount","pieceSize","rateDownload","rateUpload","recheckProgress","secondsDownloading","secondsSeeding","seedIdleMode","seedIdleLimit","seedRatioMode","seedRatioLimit","sequential_download","sequential_download_from_piece","sizeWhenDone","source","startDate","status","totalSize","uploadedEver","uploadLimit","uploadLimited","uploadRatio","webseeds","webseedsSendingToUs"]},"method":"torrent-get","tag":5}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":5,"jsonrpc":"2.0","method":"torrent_get","params":{"fields":["activity_date","added_date","bandwidth_priority","comment","corrupt_ever","creator","date_created","desired_available","done_date","download_dir","downloaded_ever","download_limit","download_limited","error","error_string","eta","group","hash_string","have_unchecked","have_valid","honors_session_limits","id","is_finished","is_private","labels","left_until_done","magnet_link","name","peers_connected","peers_getting_from_us","peers_sending_to_us","peer_limit","percent_done","piece_count","piece_size","rate_download","rate_upload","recheck_progress","seconds_downloading","seconds_seeding","seed_idle_mode","seed_idle_limit","seed_ratio_mode","seed_ratio_limit","sequential_download","sequential_download_from_piece","size_when_done","source","start_date","status","total_size","uploaded_ever","upload_limit","upload_limited","upload_ratio","webseeds","webseeds_sending_to_us"]}}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"jsonrpc":"2.0","method":"torrent_verify","params":{"ids":[2,3,4]}}
+

@@ -1,0 +1,11 @@
+$ transmission-remote SERVER -t 1,3-4 -d 5 -u 6 -pr 8 -sr 1.5 -isl 7 -hl -g 0-2 -G all -L a,b -L c -bwg slow -ph 1 -pn 2 -pl 3 -Bh -td http://a.example/ -td http://b.example/ -tr 4 -seq
+exit code: 0
+--- stdout
+SERVER/transmission/rpc returned a successful response
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"bandwidthPriority":1,"downloadLimit":5,"downloadLimited":true,"files-unwanted":[],"files-wanted":[0,1,2],"group":"slow","honorsSessionLimits":true,"ids":[1,3,4],"labels":["a","b","c"],"peer-limit":8,"priority-high":[1],"priority-low":[3],"priority-normal":[2],"seedIdleLimit":7,"seedIdleMode":1,"seedRatioLimit":1.5,"seedRatioMode":1,"sequential_download":true,"trackerAdd":["http://a.example/","http://b.example/"],"trackerRemove":[4],"uploadLimit":6,"uploadLimited":true},"method":"torrent-set","tag":0}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":0,"jsonrpc":"2.0","method":"torrent_set","params":{"bandwidth_priority":1,"download_limit":5,"download_limited":true,"files_unwanted":[],"files_wanted":[0,1,2],"group":"slow","honors_session_limits":true,"ids":[1,3,4],"labels":["a","b","c"],"peer_limit":8,"priority_high":[1],"priority_low":[3],"priority_normal":[2],"seed_idle_limit":7,"seed_idle_mode":1,"seed_ratio_limit":1.5,"seed_ratio_mode":1,"sequential_download":true,"tracker_add":["http://a.example/","http://b.example/"],"tracker_remove":[4],"upload_limit":6,"upload_limited":true}}
+

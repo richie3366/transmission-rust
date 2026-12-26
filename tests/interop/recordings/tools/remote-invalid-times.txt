@@ -1,0 +1,20 @@
+$ transmission-remote SERVER --alt-speed-time-begin 9 --alt-speed-time-end 2460 --alt-speed-days 8 -t 1 -g 
+exit code: 0
+--- stdout
+SERVER/transmission/rpc returned a successful response
+SERVER/transmission/rpc returned a successful response
+
+--- stderr
+Please specify the time of day in 'hhmm' format.
+Please specify the time of day in 'hhmm' format.
+Please specify the days of the week in '1-3,4,7' format.
+No files specified!
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"files-wanted":[-1],"ids":1},"method":"torrent-set","tag":0}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":0,"jsonrpc":"2.0","method":"torrent_set","params":{"files_wanted":[-1],"ids":1}}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":0,"jsonrpc":"2.0","method":"session_set","params":{}}
+

@@ -1,0 +1,16 @@
+$ transmission-remote SERVER -l
+exit code: 0
+--- stdout
+    ID    Done       Have  ETA              Up      Down  Ratio  Status       Name
+     2    100%   123.5 kB  Done           54.3       0.0    100  Seeding      second
+     3     n/a       None  Unknown         0.0       0.0   None  Verifying (45%)  third
+     1*  83.3%       5 GB  2 hrs           1.0    1234.6   0.49  Up & Down    first ünïcode
+     4*  0.33%       10 B  1 years         0.0       0.0    Inf  Finished     fourth
+Sum:                 5 GB                 55.3    1234.6
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"fields":["addedDate","error","errorString","eta","id","isFinished","leftUntilDone","name","peersGettingFromUs","peersSendingToUs","rateDownload","rateUpload","sizeWhenDone","status","uploadRatio"]},"method":"torrent-get","tag":7}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":7,"jsonrpc":"2.0","method":"torrent_get","params":{"fields":["added_date","error","error_string","eta","id","is_finished","left_until_done","name","peers_getting_from_us","peers_sending_to_us","rate_download","rate_upload","size_when_done","status","upload_ratio"]}}
+

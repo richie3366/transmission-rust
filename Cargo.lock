@@ -1990,8 +1990,10 @@ dependencies = [
  "hyper",
  "hyper-util",
  "log",
+ "reqwest",
  "socket2",
  "tempfile",
+ "thiserror",
  "tokio",
  "tr-base",
  "tr-core",
@@ -2085,6 +2087,21 @@ dependencies = [
  "tr-fs",
  "tr-getopt",
  "tr-metainfo",
+ "tr-variant",
+]
+
+[[package]]
+name = "transmission-remote"
+version = "4.2.0-dev"
+dependencies = [
+ "jiff",
+ "log",
+ "tokio",
+ "tr-base",
+ "tr-cli",
+ "tr-crypto",
+ "tr-getopt",
+ "tr-rpc",
  "tr-variant",
 ]
 

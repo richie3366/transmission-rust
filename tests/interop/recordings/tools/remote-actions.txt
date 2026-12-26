@@ -1,0 +1,23 @@
+$ transmission-remote SERVER -t 1 -s -S -v -rad -r
+exit code: 0
+--- stdout
+SERVER/transmission/rpc acknowledged notification
+SERVER/transmission/rpc acknowledged notification
+SERVER/transmission/rpc acknowledged notification
+SERVER/transmission/rpc acknowledged notification
+SERVER/transmission/rpc acknowledged notification
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"ids":1},"method":"torrent-start"}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"jsonrpc":"2.0","method":"torrent_start","params":{"ids":1}}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"jsonrpc":"2.0","method":"torrent_stop","params":{"ids":1}}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"jsonrpc":"2.0","method":"torrent_verify","params":{"ids":1}}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"jsonrpc":"2.0","method":"torrent_remove","params":{"delete_local_data":true,"ids":1}}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"jsonrpc":"2.0","method":"torrent_remove","params":{"delete_local_data":false,"ids":1}}
+

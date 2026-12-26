@@ -1,0 +1,17 @@
+$ transmission-remote SERVER -t 1 -f
+exit code: 0
+--- stdout
+first ünïcode (3 files):
+  #   Done Priority Get      Size  Name
+  0: 99.9% High     Yes 5 GB       first/a.iso
+  1: 1.00% Normal   No  1 kB       first/b.txt
+  2:  100% Low      Yes 123.5 kB   first/c
+second (0 files):
+  #   Done Priority Get      Size  Name
+
+--- requests
+POST /transmission/rpc HTTP/1.1 session=-
+{"arguments":{"fields":["files","name","priorities","wanted"],"ids":1},"method":"torrent-get","tag":4}
+POST /transmission/rpc HTTP/1.1 session=abc
+{"id":4,"jsonrpc":"2.0","method":"torrent_get","params":{"fields":["files","name","priorities","wanted"],"ids":1}}
+

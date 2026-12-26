@@ -66,3 +66,13 @@ Each entry is a deliberate change in behaviour. Anything else that differs is a 
 | `transmission-daemon` | It accepts clients before its torrents are loaded, so they can see an empty list for a moment | It loads the torrents first |
 | `transmission-daemon` | On Windows, nothing is shown if it can neither run as a service nor in a console | The error is shown |
 | `transmission-daemon` | Log lines name the C++ source file, and critical errors are marked `CRT` | They name the Rust source file. Critical errors are marked `ERR` like others |
+| `transmission-remote` | `--add` with several files only adds the first one | All of them are added, with the same options |
+| `transmission-remote` | An address that ends with a slash, as in its own help page, becomes `//rpc` | The slash is ignored |
+| `transmission-remote` | It aborts if the ratio of a filter is not a number | An error is reported |
+| `transmission-remote` | Options with an invalid value still send a request, which changes nothing, and errors about numbers are not separated | No request is sent, and each error has its own line |
+| `transmission-remote` | With `--ssl`, no certificate is ever checked | The same, but the new option `--ssl-verify` checks it |
+| `transmission-remote` | If a torrent cannot be added, the options after it change the torrents that were chosen before | They change nothing |
+| `transmission-remote` | Passwords are only sent after the server has asked, in any way that `curl` knows | They are sent at once, and only as `Basic` |
+| `transmission-remote` | `--debug` prints what `curl` does | It prints requests and answers |
+| `transmission-remote` | Empty files are 0% or `nan`% complete | They are 100% complete |
+| RPC | A torrent stops up to a second after `torrent_stop`. If it is verified before that, it starts again | It stops at once and stays stopped |
