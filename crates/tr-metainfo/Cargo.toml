@@ -1,0 +1,22 @@
+[package]
+name = "tr-metainfo"
+description = "Torrent files, magnet links, tracker lists and peer client names"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+log = "0.4"
+psl = "2"
+thiserror = "2"
+tr-base = { path = "../tr-base" }
+tr-crypto = { path = "../tr-crypto" }
+tr-variant = { path = "../tr-variant" }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

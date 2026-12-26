@@ -12,4 +12,5 @@ pub mod num;
 pub mod strings;
 pub mod types;
 pub mod values;
+pub mod version;
 pub mod wildmat;

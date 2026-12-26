@@ -1,0 +1,39 @@
+[package]
+name = "tr-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+tr-metainfo = { path = "../crates/tr-metainfo" }
+tr-variant = { path = "../crates/tr-variant" }
+
+[[bin]]
+name = "benc"
+path = "fuzz_targets/benc.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "json"
+path = "fuzz_targets/json.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "metainfo"
+path = "fuzz_targets/metainfo.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "magnet"
+path = "fuzz_targets/magnet.rs"
+test = false
+doc = false
+
+[workspace]

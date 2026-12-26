@@ -5,3 +5,9 @@ Each entry is a deliberate change in behaviour. Anything else that differs is a 
 | Area | C++ behaviour | Rust behaviour |
 |---|---|---|
 | MIME types | `x_b`, `x_t`, `x32` and `x3d` files are reported as `application/octet-stream` because the lookup table is not sorted | Their real type is returned |
+| Creating torrents | Two files whose paths differ only by case are treated as one, and the other is left out | Both files are included |
+| Creating torrents | A file that shrinks while it is read makes the program hang | An error is reported |
+| Creating torrents | `transmission-create .` names the torrent `.` | The torrent is named after the current folder |
+| Editing torrents | The whole file is encoded again, which changes the info-hash if its keys were not sorted | The info dictionary keeps its original bytes |
+| Reading torrents | Negative file sizes become huge positive ones | They are rejected |
+| Tracker lists | Trackers in one tier are sorted by when their URL was first seen by the program | They keep the order in which they were added |

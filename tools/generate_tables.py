@@ -6,6 +6,7 @@ Reads `transmission/`, writes the generated files in `crates/`.
 """
 
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -139,8 +140,40 @@ def api_compat_fixtures() -> None:
     write("crates/tr-variant/tests/api_compat_cases/mod.rs", "use super::{Case, Style};\n\n" + out.replace("const DIR", "pub const DIR").replace("static CASES", "pub static CASES"))
 
 
+def clients() -> None:
+    source = (LIB / "clients.cc").read_text()
+    match = re.search(r"Clients = std::array<Client, (\d+)>\{ \{(.*?)\n\} \};", source, re.S)
+    rows = re.findall(
+        r'\.begins_with = "([^"]+)", \.name = "([^"]+)", \.formatter = (\w+)_formatter',
+        match.group(2),
+    )
+    assert len(rows) == int(match.group(1)), len(rows)
+    out = "use super::Format;\n\n/// Peer ID prefix, client name and version format. The first match wins.\n"
+    out += f"pub(super) static CLIENTS: [(&str, &str, Format); {len(rows)}] = [\n"
+    for prefix, name, formatter in rows:
+        name = name.replace("\\xc2\\xb5", "\u00b5")
+        variant = "".join(part.capitalize() for part in formatter.split("_"))
+        out += f"    ({rust_str(prefix)}, {rust_str(name)}, Format::{variant}),\n"
+    write("crates/tr-metainfo/src/clients/table.rs", out + "];\n")
+
+
+def assets() -> None:
+    """Copies the torrents used by tests."""
+    for source, target in (
+        (TESTS / "assets", "tests/assets"),
+        (CPP / "tests/utils/assets", "tests/assets/show"),
+    ):
+        directory = ROOT / target
+        directory.mkdir(parents=True, exist_ok=True)
+        for path in source.iterdir():
+            (directory / path.name).write_bytes(path.read_bytes())
+
+
 if __name__ == "__main__":
+    assets()
+    clients()
     mime_types()
     address_tests()
     api_keys()
     api_compat_fixtures()
+    subprocess.run(["cargo", "fmt", "--all"], cwd=ROOT, check=True)
