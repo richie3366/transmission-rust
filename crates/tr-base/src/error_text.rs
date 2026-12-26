@@ -2,17 +2,21 @@
 
 use std::io;
 
+/// The text of an error, such as `No such file or directory`.
+#[must_use]
+pub fn text(error: &io::Error) -> String {
+    let text = error.to_string();
+    // The standard library adds this to errors of the system.
+    let suffix = error.raw_os_error().map(|code| format!(" (os error {code})"));
+    let text = suffix.and_then(|suffix| text.strip_suffix(&suffix).map(str::to_owned));
+    text.unwrap_or_else(|| error.to_string())
+}
+
 /// The text and number of an error, such as `No such file or directory (2)`.
 #[must_use]
 pub fn describe(error: &io::Error) -> String {
-    let text = error.to_string();
-    match error.raw_os_error() {
-        Some(code) => {
-            let suffix = format!(" (os error {code})");
-            format!("{} ({code})", text.strip_suffix(&suffix).unwrap_or(&text))
-        }
-        None => text,
-    }
+    let text = text(error);
+    error.raw_os_error().map_or_else(|| text.clone(), |code| format!("{text} ({code})"))
 }
 
 #[cfg(test)]

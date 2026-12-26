@@ -58,3 +58,8 @@ Each entry is a deliberate change in behaviour. Anything else that differs is a 
 | Downloading | A completed file is remembered with the time on the clock. If that is a second off, its pieces are checked again after a restart | The time of the file itself is used |
 | Web seeds | If the speed limit is lower than the size of one received part, the download never goes on | It goes on, and waits longer afterwards |
 | Settings | After uTP is turned on or off, the DHT keeps using sockets that are closed | It gets the new ones |
+| RPC | An empty list of requests never gets an answer | It gets the error `Invalid Request` |
+| RPC | `manual_announce_time` is always -1 | It is the time from which a manual announcement is possible, and -1 only if there is none |
+| RPC | Changing the limits or priority of a torrent does not make it "recently active", so other clients do not notice | It does |
+| RPC | `torrent_set` stops at the first problem, although some values are still changed | All values without a problem are changed, and the first problem is reported |
+| RPC | Error pages contain the requested address as it was sent, including HTML | It is escaped |

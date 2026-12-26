@@ -973,7 +973,8 @@ impl Torrent {
 
     /// Renames a file or folder of the torrent. `path` is relative to the torrent's location.
     pub fn rename_path(&mut self, path: &str, new_name: &str) -> io::Result<()> {
-        let invalid = || Err(io::ErrorKind::InvalidInput.into());
+        // Clients show this text.
+        let invalid = || Err(io::Error::new(io::ErrorKind::InvalidInput, "Invalid argument"));
         if path.is_empty() || matches!(new_name, "" | "." | "..") || new_name.contains('/') {
             return invalid();
         }

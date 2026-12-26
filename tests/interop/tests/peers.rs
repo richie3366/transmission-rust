@@ -35,7 +35,9 @@ use tr_variant::{Map, Variant, benc};
 use EncryptionMode::{ClearPreferred, EncryptionPreferred, EncryptionRequired};
 
 const PEER_ID: [u8; 20] = *b"-TR4200-interoptests";
-const TIMEOUT: Duration = Duration::from_secs(30);
+/// A lost µTP handshake leads to a new attempt over TCP, and peers are only unchoked every ten
+/// seconds. Together this can take almost a minute.
+const TIMEOUT: Duration = Duration::from_secs(90);
 const SIZE: usize = 3_000_000;
 
 /// A torrent file and what it describes.

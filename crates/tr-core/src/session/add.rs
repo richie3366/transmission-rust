@@ -120,6 +120,8 @@ impl Session {
         let loaded = resume::load(&mut torrent, &folders.resume, &options.forced, &fallback);
         resume::files::migrate(&folders.torrents, torrent.meta(), "torrent");
         torrent.set_dirty(false);
+        // Adding a torrent counts as a change by the user.
+        torrent.dates.edited = now;
         torrent.update_completeness();
 
         torrent.set_file_priorities(&options.low_files, Priority::Low);

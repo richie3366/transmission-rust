@@ -140,6 +140,11 @@ pub fn set_umask(mask: u32) {
     let _ = mask;
 }
 
+/// Returns the space that we can use on a disk, and the size of the whole disk.
+pub fn disk_space(path: &Path) -> std::io::Result<(u64, u64)> {
+    crate::sys::disk_space(path)
+}
+
 /// Where running sessions leave a file that names their RPC session.
 #[must_use]
 pub fn session_id_dir() -> PathBuf {

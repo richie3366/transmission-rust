@@ -892,6 +892,19 @@ impl Session {
         })
     }
 
+    /// When the user may ask for more peers. `None` if no tracker is in contact with us.
+    #[must_use]
+    pub fn next_manual_announce(&self, id: TorrentId) -> Option<Timestamp> {
+        self.core.shared.announcer.next_manual_announce(id)
+    }
+
+    /// Whether the user may ask for more peers now.
+    #[must_use]
+    pub fn can_reannounce(&self, id: TorrentId) -> bool {
+        self.torrent(id).is_some_and(|torrent| torrent.is_running)
+            && self.core.shared.announcer.can_announce_manually(id, unix_time())
+    }
+
     /// Asks the trackers for more peers.
     pub fn reannounce(&mut self, id: TorrentId) {
         if self.torrent(id).is_some_and(|torrent| torrent.is_running) {
@@ -1168,6 +1181,13 @@ impl Session {
     pub fn raw_speed(&self, direction: Direction) -> Speed {
         let now = self.peers.now().ms;
         self.peers.bandwidth.raw_speed(self.peers.root(), direction, now)
+    }
+
+    /// The current speed of torrent data.
+    #[must_use]
+    pub fn piece_speed(&self, direction: Direction) -> Speed {
+        let now = self.peers.now().ms;
+        self.peers.bandwidth.piece_speed(self.peers.root(), direction, now)
     }
 
     /// Looks at the peers of a torrent.

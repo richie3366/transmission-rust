@@ -38,6 +38,24 @@ mod unix {
         unsafe { libc::umask(mask) };
     }
 
+    /// Returns the space that we can use, and the size of the whole file system.
+    pub fn disk_space(path: &std::path::Path) -> io::Result<(u64, u64)> {
+        use std::os::unix::ffi::OsStrExt;
+        let path = std::ffi::CString::new(path.as_os_str().as_bytes())?;
+        let mut stats = std::mem::MaybeUninit::<libc::statvfs>::zeroed();
+        // SAFETY: `path` ends with zero, and `stats` has room for the result. An all-zero value is
+        // valid for this type, which has only numbers.
+        let stats = unsafe {
+            check(libc::statvfs(path.as_ptr(), stats.as_mut_ptr()))?;
+            stats.assume_init()
+        };
+        #[allow(clippy::unnecessary_cast, reason = "the types differ between systems")]
+        let block_size = stats.f_frsize as u64;
+        #[allow(clippy::unnecessary_cast, reason = "the types differ between systems")]
+        let size = |blocks| (blocks as u64).saturating_mul(block_size);
+        Ok((size(stats.f_bavail), size(stats.f_blocks)))
+    }
+
     fn to_offset(size: u64) -> io::Result<libc::off_t> {
         size.try_into().map_err(|_| io::ErrorKind::FileTooLarge.into())
     }
@@ -111,6 +129,19 @@ mod windows {
     use windows_sys::Win32::System::Ioctl::FSCTL_SET_SPARSE;
 
     pub fn expect_single_pass(_file: &File) {}
+
+    /// Returns the space that we can use, and the size of the whole file system.
+    pub fn disk_space(path: &std::path::Path) -> io::Result<(u64, u64)> {
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+        let path: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
+        let (mut free, mut total) = (0, 0);
+        // SAFETY: `path` ends with zero, and the results live until the call returns.
+        let result = unsafe {
+            GetDiskFreeSpaceExW(path.as_ptr(), &raw mut free, &raw mut total, ptr::null_mut())
+        };
+        if result == 0 { Err(io::Error::last_os_error()) } else { Ok((free, total)) }
+    }
 
     /// Marks the file as sparse, so that unwritten parts take no space.
     pub fn preallocate_fast(file: &File, size: u64) -> io::Result<()> {

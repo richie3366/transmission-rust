@@ -1,0 +1,30 @@
+[package]
+name = "tr-rpc"
+description = "Remote control of a session: methods, HTTP server and client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+flate2 = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+log = "0.4"
+socket2 = { version = "0.6", features = ["all"] }
+tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
+tr-base = { version = "4.2.0-dev", path = "../tr-base" }
+tr-core = { version = "4.2.0-dev", path = "../tr-core" }
+tr-crypto = { version = "4.2.0-dev", path = "../tr-crypto" }
+tr-fs = { version = "4.2.0-dev", path = "../tr-fs" }
+tr-metainfo = { version = "4.2.0-dev", path = "../tr-metainfo" }
+tr-net = { version = "4.2.0-dev", path = "../tr-net" }
+tr-variant = { version = "4.2.0-dev", path = "../tr-variant" }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

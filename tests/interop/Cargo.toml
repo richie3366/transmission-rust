@@ -21,6 +21,7 @@ tr-fs = { path = "../../crates/tr-fs" }
 tr-metainfo = { path = "../../crates/tr-metainfo" }
 tr-net = { path = "../../crates/tr-net" }
 tr-peer = { path = "../../crates/tr-peer" }
+tr-rpc = { path = "../../crates/tr-rpc" }
 tr-utp = { path = "../../crates/tr-utp" }
 
 [lints.rust]

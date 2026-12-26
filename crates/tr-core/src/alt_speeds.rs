@@ -58,8 +58,14 @@ impl AltSpeeds {
     /// Takes new settings. Returns whether the limits were turned on or off by them.
     pub fn set_settings(&mut self, settings: AltSpeedSettings, now: Timestamp) -> bool {
         let was_active = self.is_active();
+        let schedule = |settings: &AltSpeedSettings| {
+            (settings.is_scheduled, settings.days, settings.begin, settings.end)
+        };
+        // The schedule must not undo at once what the user has just changed.
+        if schedule(&self.settings) != schedule(&settings) {
+            self.last_scheduled = None;
+        }
         self.settings = settings;
-        self.last_scheduled = None;
         self.check(now);
         self.is_active() != was_active
     }

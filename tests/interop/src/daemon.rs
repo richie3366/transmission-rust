@@ -99,6 +99,7 @@ impl Daemon {
             // The real settings of the user must stay out of reach.
             .env("HOME", folder.path())
             .env_remove("TRANSMISSION_HOME")
+            .env("TRANSMISSION_WEB_HOME", root().join("transmission/web/public_html"))
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()

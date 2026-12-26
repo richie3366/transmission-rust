@@ -16,11 +16,19 @@ impl FolderLock {
     /// `None` if another program holds the lock, or if the lock file cannot be opened.
     #[must_use]
     pub fn acquire(folder: &Path) -> Option<Self> {
+        Self::acquire_file(&folder.join(LOCK_FILE), 0o600)
+    }
+
+    /// Locks a certain file, which is created with these permissions.
+    #[must_use]
+    pub fn acquire_file(path: &Path, mode: u32) -> Option<Self> {
         let mut options = OpenOptions::new();
         options.read(true).write(true).create(true).truncate(false);
         #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-        let file = options.open(folder.join(LOCK_FILE)).ok()?;
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, mode);
+        #[cfg(windows)]
+        let _ = mode;
+        let file = options.open(path).ok()?;
         crate::sys::try_lock(&file).ok()?;
         Some(Self { _file: file })
     }

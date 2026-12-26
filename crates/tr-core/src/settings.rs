@@ -11,6 +11,7 @@ use tr_base::types::{
     sched_day,
 };
 use tr_base::values::{Scale, Speed};
+use tr_crypto::password;
 use tr_fs::platform::Platform;
 use tr_variant::{FromVariant, Map, Variant};
 
@@ -271,6 +272,15 @@ macro_rules! settings {
         impl $name {
             pub const KEYS: &'static [&'static str] = &[$($key),+];
 
+            /// Whether a value has the right type and range for a setting.
+            #[must_use]
+            pub fn accepts(key: &str, value: &Variant) -> bool {
+                match key {
+                    $($key => <$type as Setting>::load(value).is_some(),)+
+                    _ => false,
+                }
+            }
+
             fn load_fields(&mut self, map: &Map) {
                 $(if let Some(value) = map.get($key).and_then(Setting::load) {
                     self.$field = value;
@@ -495,9 +505,34 @@ settings! {
     }
 }
 
+/// Marks the path of a Unix socket in [`RpcSettings::bind_address`].
+pub const UNIX_SOCKET_PREFIX: &str = "unix:";
+
 impl RpcSettings {
     pub fn load(&mut self, map: &Map) {
         self.load_fields(map);
+        self.normalize();
+    }
+
+    /// Takes a new password, in plain text or as a hash.
+    pub fn set_password(&mut self, password: &str) {
+        self.password = if password::is_hash(password) {
+            password.to_owned()
+        } else {
+            password::hash(password)
+        };
+    }
+
+    fn normalize(&mut self) {
+        self.set_password(&self.password.clone());
+        if !self.url.ends_with('/') {
+            self.url.push('/');
+        }
+        if self.bind_address.starts_with(UNIX_SOCKET_PREFIX) {
+            // Those who connect have no address. The permissions of the socket protect it.
+            self.whitelist_enabled = false;
+            self.host_whitelist_enabled = false;
+        }
     }
 }
 
@@ -599,6 +634,8 @@ mod tests {
         settings.alt_speeds.days = Weekdays(sched_day::MONDAY | sched_day::FRIDAY);
         settings.rpc.socket_mode = FileMode(0o700);
 
+        settings.rpc.set_password("secret");
+
         let mut copy = Settings::default();
         copy.load(&settings.save());
         assert_eq!(copy, settings);
@@ -650,7 +687,10 @@ mod tests {
             ("ip_endpoints_ipv4", vec![Variant::Int(5)].into()),
             ("preferred_transports", vec!["utp", "utp"].into()),
         ] {
-            assert_eq!(loaded(key, value.clone()), default, "{key}: {value:?}");
+            let mut settings = loaded(key, value.clone());
+            // The hash is different each time.
+            settings.rpc.password.clear();
+            assert_eq!(settings, default, "{key}: {value:?}");
         }
     }
 
@@ -697,6 +737,16 @@ mod tests {
         let text = std::fs::read_to_string(&file).expect("saved");
         assert!(text.contains("\"gui-thing\""), "{text}");
         assert!(text.contains("\"peer-port\": 6"), "{text}");
+    }
+
+    #[test]
+    fn passwords_are_never_saved_in_plain_text() {
+        let rpc = loaded("rpc_password", "secret").rpc;
+        assert!(password::matches(&rpc.password, "secret"));
+        let again = loaded("rpc_password", rpc.password.clone()).rpc;
+        assert_eq!(again.password, rpc.password);
+        assert_eq!(loaded("rpc_url", "/x").rpc.url, "/x/");
+        assert!(!loaded("rpc_bind_address", "unix:/run/x").rpc.whitelist_enabled);
     }
 
     #[test]

@@ -252,7 +252,15 @@ impl Session {
     }
 
     pub fn webseed_views(&mut self, id: TorrentId) -> Vec<WebseedView> {
-        let views = self.with_peers(id, |swarm, cx| swarm.webseed_views(cx.bandwidth, cx.now));
+        let views = self.with_peers(id, |swarm, cx| {
+            let views = swarm.webseed_views(cx.bandwidth, cx.now);
+            if swarm.is_running() {
+                return views;
+            }
+            // They are only in use while the torrent runs, but belong to it all the time.
+            let urls = cx.host.torrent.meta().webseeds.iter().cloned();
+            urls.map(|url| WebseedView { url, is_downloading: false, speed: Speed::ZERO }).collect()
+        });
         views.unwrap_or_default()
     }
 

@@ -66,6 +66,7 @@ pub(crate) enum Internal {
         response: web::Response,
     },
     DhtNodes(Vec<SocketAddress>),
+    Continue(Box<dyn FnOnce(&mut Session) + Send>),
 }
 
 /// How much a web seed may send. The session refills it regularly.
@@ -335,6 +336,27 @@ impl Session {
             .forwarding
             .as_ref()
             .map_or(tr_base::types::PortForwardingState::Unmapped, PortForwarding::state)
+    }
+
+    /// Runs a task in the background, and continues with its result.
+    pub fn run_after<T: Send + 'static>(
+        &self,
+        task: impl Future<Output = T> + Send + 'static,
+        then: impl FnOnce(&mut Session, T) + Send + 'static,
+    ) {
+        let sender = self.network.sender();
+        tokio::spawn(async move {
+            let result = task.await;
+            let then = Box::new(|session: &mut Session| then(session, result));
+            // Nobody listens any more when the program ends.
+            let _ = sender.send(Internal::Continue(then));
+        });
+    }
+
+    /// The port that others can connect to.
+    #[must_use]
+    pub fn public_port(&self) -> u16 {
+        self.core.shared.public_port
     }
 
     /// The port that we listen on.
@@ -929,6 +951,7 @@ impl Session {
                     swarm.on_fetched(webseed, fetch.task, response.status, &response.body, cx);
                 });
             }
+            Internal::Continue(then) => then(self),
             Internal::DhtNodes(nodes) => {
                 if let Some(dht) = &mut self.network.dht {
                     dht.add_bootstrap_nodes(nodes, Instant::now());
