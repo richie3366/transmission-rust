@@ -48,11 +48,7 @@ impl<'a> Url<'a> {
         if let Some(rest) = text.strip_prefix("magnet:")
             && let Some(query) = rest.trim_start_matches('/').strip_prefix('?')
         {
-            return Some(Self {
-                scheme: "magnet",
-                query,
-                ..Self::default()
-            });
+            return Some(Self { scheme: "magnet", query, ..Self::default() });
         }
 
         let is_valid = |byte: u8| byte.is_ascii_graphic();
@@ -106,10 +102,7 @@ impl<'a> Url<'a> {
     /// The host as other libraries expect it: `::1` for `[::1]`.
     #[must_use]
     pub fn host_without_brackets(&self) -> &'a str {
-        self.host
-            .strip_prefix('[')
-            .and_then(|host| host.strip_suffix(']'))
-            .unwrap_or(self.host)
+        self.host.strip_prefix('[').and_then(|host| host.strip_suffix(']')).unwrap_or(self.host)
     }
 
     /// The name that people know a site by: `example` for `www.example.co.uk`.
@@ -128,9 +121,7 @@ impl<'a> Url<'a> {
 
     /// The `key=value` pairs in the query. A missing value is empty.
     pub fn query_entries(&self) -> impl Iterator<Item = (&'a str, &'a str)> + use<'a> {
-        self.query
-            .split_terminator('&')
-            .map(|entry| entry.split_once('=').unwrap_or((entry, "")))
+        self.query.split_terminator('&').map(|entry| entry.split_once('=').unwrap_or((entry, "")))
     }
 }
 
@@ -188,10 +179,7 @@ pub fn percent_decode(text: &str) -> Vec<u8> {
     let mut out = Vec::with_capacity(text.len());
     let mut rest = text.as_bytes();
     while let Some((&byte, tail)) = rest.split_first() {
-        let digit = |i: usize| {
-            tail.get(i)
-                .and_then(|digit| char::from(*digit).to_digit(16))
-        };
+        let digit = |i: usize| tail.get(i).and_then(|digit| char::from(*digit).to_digit(16));
         if byte == b'%'
             && let (Some(high), Some(low)) = (digit(0), digit(1))
         {

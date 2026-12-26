@@ -23,18 +23,11 @@ fn converts_documents() {
     for case in &api_compat_cases::CASES {
         let input = read(case.input);
         let is_benc = case.input.ends_with(".benc");
-        let mut value = if is_benc {
-            benc::parse(&input).unwrap()
-        } else {
-            json::parse(&input).unwrap()
-        };
+        let mut value =
+            if is_benc { benc::parse(&input).unwrap() } else { json::parse(&input).unwrap() };
         convert(&mut value, case.style);
 
-        let actual = if is_benc {
-            benc::to_bytes(&value)
-        } else {
-            json::to_pretty(&value)
-        };
+        let actual = if is_benc { benc::to_bytes(&value) } else { json::to_pretty(&value) };
         assert_eq!(
             String::from_utf8_lossy(&read(case.expected)),
             String::from_utf8_lossy(&actual),

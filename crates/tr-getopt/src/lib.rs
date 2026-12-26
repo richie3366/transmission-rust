@@ -67,9 +67,7 @@ impl<'a, T: Copy> Parser<'a, T> {
         let mut best_len = 0;
         for option in self.options {
             let has_arg = option.arg != Arg::None;
-            let long = word
-                .strip_prefix("--")
-                .and_then(|word| word.strip_prefix(option.long));
+            let long = word.strip_prefix("--").and_then(|word| word.strip_prefix(option.long));
             if option.long.len() > best_len
                 && let Some(rest) = long
                 && (rest.is_empty() || (has_arg && rest.starts_with('=')))
@@ -78,9 +76,7 @@ impl<'a, T: Copy> Parser<'a, T> {
                 best = Some((option, rest.strip_prefix('=')));
             }
 
-            let short = word
-                .strip_prefix('-')
-                .and_then(|word| word.strip_prefix(option.short));
+            let short = word.strip_prefix('-').and_then(|word| word.strip_prefix(option.short));
             if option.short.len() > best_len
                 && let Some(rest) = short
                 && (rest.is_empty() || has_arg)
@@ -121,17 +117,8 @@ impl<'a, T: Copy> Iterator for Parser<'a, T> {
 /// Lays out the help page. `summary` comes first, already filled in.
 #[must_use]
 pub fn usage<T: Copy>(summary: &str, options: &[Opt<T>]) -> String {
-    let mut rows = vec![(
-        "h",
-        "help",
-        String::new(),
-        "Display this help page and exit",
-    )];
-    rows.extend(
-        options
-            .iter()
-            .map(|o| (o.short, o.long, o.arg_label(), o.description)),
-    );
+    let mut rows = vec![("h", "help", String::new(), "Display this help page and exit")];
+    rows.extend(options.iter().map(|o| (o.short, o.long, o.arg_label(), o.description)));
 
     let width = |f: fn(&(&str, &str, String, &str)) -> usize| rows.iter().map(f).max().unwrap_or(0);
     let short_width = width(|row| row.0.len());

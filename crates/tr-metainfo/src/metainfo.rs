@@ -78,10 +78,7 @@ impl DerefMut for Metainfo {
 
 impl From<Magnet> for Metainfo {
     fn from(magnet: Magnet) -> Self {
-        Self {
-            magnet,
-            ..Self::default()
-        }
+        Self { magnet, ..Self::default() }
     }
 }
 
@@ -227,8 +224,7 @@ impl<'a> Reader<'a> {
                 metainfo.piece_hashes = hashes.to_vec();
             }
             path![INFO, FILES, None, Some(b"path" | b"path.utf-8"), None] => {
-                self.file_path
-                    .push(sanitize_path(&to_utf8(value), NameRules::ThisSystem));
+                self.file_path.push(sanitize_path(&to_utf8(value), NameRules::ThisSystem));
             }
             // Transmission 3 saved magnet links like this.
             path![Some(b"magnet-info"), Some(b"display-name")] if metainfo.name.is_empty() => {
@@ -251,12 +247,8 @@ impl<'a> Reader<'a> {
     }
 
     fn finish_file(&mut self) -> Result<(), Error> {
-        let parts: Vec<_> = self
-            .file_path
-            .iter()
-            .map(String::as_str)
-            .filter(|part| !part.is_empty())
-            .collect();
+        let parts: Vec<_> =
+            self.file_path.iter().map(String::as_str).filter(|part| !part.is_empty()).collect();
         if parts.is_empty() {
             return Err(Error::EmptyPath);
         }
@@ -305,9 +297,7 @@ impl<'a> Reader<'a> {
 
         if metainfo.files.is_empty() && self.length != 0 && !metainfo.name.is_empty() {
             let size = u64::try_from(self.length).map_err(|_| Error::FileSize(self.length))?;
-            metainfo
-                .files
-                .add(sanitize_path(&metainfo.name, NameRules::ThisSystem), size);
+            metainfo.files.add(sanitize_path(&metainfo.name, NameRules::ThisSystem), size);
         }
         if metainfo.files.is_empty() {
             return Err(Error::NoFiles);

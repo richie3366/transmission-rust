@@ -32,9 +32,7 @@ fn with_range(len: usize, range: std::ops::Range<usize>) -> Bitfield {
 
 fn alternating(len: usize, remainder: usize) -> Bitfield {
     let mut field = none(len);
-    (0..len)
-        .filter(|i| i % 2 == remainder)
-        .for_each(|i| field.set(i));
+    (0..len).filter(|i| i % 2 == remainder).for_each(|i| field.set(i));
     field
 }
 
@@ -69,9 +67,7 @@ fn count_matches_testing_each_bit() {
 
 #[test]
 fn set_from_bools() {
-    let mixed = [
-        false, true, false, true, false, false, true, false, false, true,
-    ];
+    let mixed = [false, true, false, true, false, false, true, false, false, true];
     for flags in [mixed, [true; 10], [false; 10]] {
         let true_count = flags.iter().filter(|flag| **flag).count();
         let mut field = Bitfield::new(flags.len());
@@ -125,17 +121,11 @@ fn sets_and_clears_ranges() {
     for range in [4..21, 8..24, 4..5] {
         field.set_range(0..64);
         field.unset_range(range.clone());
-        assert!(
-            (0..64).all(|i| field.test(i) != range.contains(&i)),
-            "{range:?}"
-        );
+        assert!((0..64).all(|i| field.test(i) != range.contains(&i)), "{range:?}");
 
         field.unset_range(0..64);
         field.set_range(range.clone());
-        assert!(
-            (0..64).all(|i| field.test(i) == range.contains(&i)),
-            "{range:?}"
-        );
+        assert!((0..64).all(|i| field.test(i) == range.contains(&i)), "{range:?}");
     }
 }
 
@@ -223,14 +213,8 @@ fn bitwise_and() {
     assert!(and(full(100), &full(100)).has_all());
     assert!(and(with_range(100, 0..50), &with_range(100, 50..100)).has_none());
     assert!(and(alternating(100, 0), &alternating(100, 1)).has_none());
-    assert_eq!(
-        0.05,
-        and(with_range(100, 0..10), &with_range(100, 0..5)).percent()
-    );
-    assert_eq!(
-        0.05,
-        and(with_range(100, 0..5), &with_range(100, 0..10)).percent()
-    );
+    assert_eq!(0.05, and(with_range(100, 0..10), &with_range(100, 0..5)).percent());
+    assert_eq!(0.05, and(with_range(100, 0..5), &with_range(100, 0..10)).percent());
 }
 
 #[test]

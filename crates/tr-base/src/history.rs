@@ -11,11 +11,7 @@ pub struct RecentHistory<const N: usize = 60> {
 
 impl<const N: usize> Default for RecentHistory<N> {
     fn default() -> Self {
-        Self {
-            timestamps: [0; N],
-            counts: [0; N],
-            newest: 0,
-        }
+        Self { timestamps: [0; N], counts: [0; N], newest: 0 }
     }
 }
 

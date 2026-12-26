@@ -46,10 +46,7 @@ const TESTS: [(&[u8], &str); 47] = [
     (b"S58B-----", "Shad0w 5.8.11"),
     (b"Q1-23-4-", "Queen Bee 1.23.4"),
     (b"TIX0193-", "Tixati 1.93"),
-    (
-        b"exbc\x008LORD2\x00\x04\x8E\xCE\xD5{\xD7\x10(",
-        "BitLord 0.56",
-    ),
+    (b"exbc\x008LORD2\x00\x04\x8E\xCE\xD5{\xD7\x10(", "BitLord 0.56"),
     (b"exbc\x008zDc\x10-n\x9A\xD6r;3\x9F5\xA9", "BitComet 0.56"),
 ];
 

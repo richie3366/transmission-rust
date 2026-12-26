@@ -228,11 +228,7 @@ fn is_ipv4_ietf_protocol_assignment() {
     ];
     for (text, expected) in tests {
         let address = parse_address(text).unwrap();
-        assert_eq!(
-            expected,
-            address.is_ipv4_ietf_protocol_assignment(),
-            "{text}"
-        );
+        assert_eq!(expected, address.is_ipv4_ietf_protocol_assignment(), "{text}");
     }
 }
 

@@ -68,10 +68,7 @@ impl TorrentFiles {
     pub(crate) fn duplicate_path(&self) -> Option<&str> {
         let mut paths: Vec<_> = self.iter().map(|(path, _)| path).collect();
         paths.sort_unstable();
-        paths
-            .array_windows()
-            .find(|[a, b]| a == b)
-            .map(|[path, _]| *path)
+        paths.array_windows().find(|[a, b]| a == b).map(|[path, _]| *path)
     }
 
     /// The type that makes up most of the torrent, by size.
@@ -131,19 +128,11 @@ fn is_windows_device_name(name: &str) -> bool {
 
 fn push_clean_component(component: &str, rules: NameRules, out: &mut String) {
     // Windows drops these silently, so two names could become one.
-    let component = if cfg!(windows) {
-        strip(component).trim_end_matches('.')
-    } else {
-        component
-    };
+    let component = if cfg!(windows) { strip(component).trim_end_matches('.') } else { component };
     if rules.is_reserved_name(component) {
         out.push('_');
     }
-    out.extend(
-        component
-            .chars()
-            .map(|ch| if rules.is_reserved_char(ch) { '_' } else { ch }),
-    );
+    out.extend(component.chars().map(|ch| if rules.is_reserved_char(ch) { '_' } else { ch }));
 }
 
 /// Makes a path safe to create: no `..`, no control characters, no reserved names.

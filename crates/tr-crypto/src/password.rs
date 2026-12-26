@@ -42,9 +42,5 @@ pub fn matches(hash: &str, password: &str) -> bool {
     let expected = with_salt(password, salt);
     // The time taken must not reveal how much of the hash was right.
     expected.len() == hash.len()
-        && expected
-            .bytes()
-            .zip(hash.bytes())
-            .fold(0, |diff, (a, b)| diff | (a ^ b))
-            == 0
+        && expected.bytes().zip(hash.bytes()).fold(0, |diff, (a, b)| diff | (a ^ b)) == 0
 }

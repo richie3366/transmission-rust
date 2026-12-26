@@ -36,11 +36,8 @@ impl FilePieceMap {
             // An empty file at the very end of the torrent belongs to the last piece.
             let begin_piece = block_info.byte_loc(offset).piece.min(last_piece);
             let end = offset + size;
-            let final_piece = if size == 0 {
-                begin_piece
-            } else {
-                block_info.byte_loc(end - 1).piece
-            };
+            let final_piece =
+                if size == 0 { begin_piece } else { block_info.byte_loc(end - 1).piece };
 
             map.file_bytes.push(offset..end);
             map.file_pieces.push(begin_piece..final_piece + 1);
@@ -70,12 +67,8 @@ impl FilePieceMap {
 
     #[must_use]
     pub fn file_span_for_piece(&self, piece: PieceIndex) -> FileSpan {
-        let begin = self
-            .file_pieces
-            .partition_point(|span| compare_span(span, &piece).is_lt());
-        let end = self
-            .file_pieces
-            .partition_point(|span| compare_span(span, &piece).is_le());
+        let begin = self.file_pieces.partition_point(|span| compare_span(span, &piece).is_lt());
+        let end = self.file_pieces.partition_point(|span| compare_span(span, &piece).is_le());
         begin..end
     }
 
@@ -84,9 +77,7 @@ impl FilePieceMap {
     /// Empty files hold no bytes, so they are never returned.
     #[must_use]
     pub fn file_offset(&self, offset: u64) -> Option<(FileIndex, u64)> {
-        let file = self
-            .file_bytes
-            .partition_point(|span| compare_span(span, &offset).is_lt());
+        let file = self.file_bytes.partition_point(|span| compare_span(span, &offset).is_lt());
         let span = self.file_bytes.get(file)?;
         Some((file, offset - span.start))
     }
@@ -138,10 +129,7 @@ impl FilePriorities {
 
     #[must_use]
     pub fn file_priority(&self, file: FileIndex) -> Priority {
-        self.priorities
-            .get(file)
-            .copied()
-            .unwrap_or(Priority::Normal)
+        self.priorities.get(file).copied().unwrap_or(Priority::Normal)
     }
 
     /// Pieces at the edge of a file are always high priority: players and archive tools read

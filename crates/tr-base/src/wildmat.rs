@@ -17,10 +17,7 @@ pub fn wildmat(text: &str, pattern: &str) -> bool {
 fn matches(mut text: &[u8], mut pattern: &[u8]) -> Outcome {
     while let Some((&token, rest)) = pattern.split_first() {
         if token == b'*' {
-            let after = rest
-                .iter()
-                .position(|c| *c != b'*')
-                .map_or(&[][..], |i| &rest[i..]);
+            let after = rest.iter().position(|c| *c != b'*').map_or(&[][..], |i| &rest[i..]);
             if after.is_empty() {
                 return Outcome::Match;
             }
@@ -58,11 +55,7 @@ fn matches(mut text: &[u8], mut pattern: &[u8]) -> Outcome {
         }
         text = text_rest;
     }
-    if text.is_empty() {
-        Outcome::Match
-    } else {
-        Outcome::Mismatch
-    }
+    if text.is_empty() { Outcome::Match } else { Outcome::Mismatch }
 }
 
 /// Matches `ch` against a class whose `[` was already read. Returns the pattern after the `]`.

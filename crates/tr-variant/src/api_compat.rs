@@ -25,12 +25,10 @@ impl Style {
     #[must_use]
     pub fn for_output() -> Self {
         static STYLE: LazyLock<Style> =
-            LazyLock::new(
-                || match std::env::var("TR_SAVE_VERSION_FORMAT").as_deref() {
-                    Ok("5") => Style::Tr5,
-                    _ => Style::Tr4,
-                },
-            );
+            LazyLock::new(|| match std::env::var("TR_SAVE_VERSION_FORMAT").as_deref() {
+                Ok("5") => Style::Tr5,
+                _ => Style::Tr4,
+            });
         *STYLE
     }
 }
@@ -91,15 +89,9 @@ fn guess_error_code(message: &str) -> ErrorCode {
         ("invalid or corrupt torrent", ErrorCode::CorruptTorrent),
         ("invalid tracker list", ErrorCode::InvalidTrackerList),
         ("labels cannot", ErrorCode::InvalidParams),
-        (
-            "no filename or metainfo specified",
-            ErrorCode::InvalidParams,
-        ),
+        ("no filename or metainfo specified", ErrorCode::InvalidParams),
         ("no location", ErrorCode::InvalidParams),
-        (
-            "torrent-rename-path requires 1 torrent",
-            ErrorCode::InvalidParams,
-        ),
+        ("torrent-rename-path requires 1 torrent", ErrorCode::InvalidParams),
         ("unrecognized info", ErrorCode::UnrecognizedInfo),
         (METHOD_NOT_FOUND_LEGACY, ErrorCode::MethodNotFound),
     ];
@@ -140,11 +132,8 @@ impl Context {
         );
         let mut is_free_space_response = false;
         if is_response {
-            let (arguments, size) = if was_json_rpc {
-                ("result", "size_bytes")
-            } else {
-                ("arguments", "size-bytes")
-            };
+            let (arguments, size) =
+                if was_json_rpc { ("result", "size_bytes") } else { ("arguments", "size-bytes") };
             if let Some(arguments) = top.map(arguments) {
                 is_free_space_response = arguments.contains("path") && arguments.contains(size);
                 is_torrent = arguments.contains("torrents");
@@ -204,9 +193,8 @@ impl Context {
             "statusbar_stats" | "statusbar-stats" => &STATUSBAR_STATS[..],
             _ => return None,
         };
-        let (current, legacy) = table
-            .iter()
-            .find(|(current, legacy)| text == *current || text == *legacy)?;
+        let (current, legacy) =
+            table.iter().find(|(current, legacy)| text == *current || text == *legacy)?;
         Some(match self.style {
             Style::Tr5 => current,
             Style::Tr4 => legacy,
@@ -216,9 +204,8 @@ impl Context {
     fn convert_keys(&self, parent: &str, value: &mut Variant) {
         match value {
             Variant::Bytes(_) => {
-                if let Some(text) = value
-                    .as_str()
-                    .and_then(|text| self.convert_string(parent, text))
+                if let Some(text) =
+                    value.as_str().and_then(|text| self.convert_string(parent, text))
                 {
                     *value = text.into();
                 }
@@ -280,9 +267,8 @@ impl Context {
             Style::Tr5 => ("tolerated", "allowed"),
             Style::Tr4 => ("allowed", "tolerated"),
         };
-        if let Some(value) = arguments
-            .and_then(Variant::as_map_mut)
-            .and_then(|map| map.get_mut("encryption"))
+        if let Some(value) =
+            arguments.and_then(Variant::as_map_mut).and_then(|map| map.get_mut("encryption"))
             && value.as_str() == Some(old)
         {
             *value = new.into();
@@ -298,10 +284,7 @@ impl Context {
             .iter()
             .map(|item| match self.style {
                 Style::Tr5 => item.as_bool().map(Variant::from),
-                Style::Tr4 => item
-                    .as_i64()
-                    .filter(|i| matches!(i, 0 | 1))
-                    .map(Variant::from),
+                Style::Tr4 => item.as_i64().filter(|i| matches!(i, 0 | 1)).map(Variant::from),
             })
             .collect();
         if let Some(converted) = converted {
@@ -321,10 +304,7 @@ impl Context {
         match torrents.split_first_mut() {
             // Table format: the first row holds the field names.
             Some((Variant::List(names), rows)) => {
-                if let Some(i) = names
-                    .iter()
-                    .position(|name| name.as_str() == Some("wanted"))
-                {
+                if let Some(i) = names.iter().position(|name| name.as_str() == Some("wanted")) {
                     for row in rows.iter_mut().filter_map(Variant::as_list_mut) {
                         self.convert_wanted(row.get_mut(i));
                     }
@@ -416,10 +396,7 @@ fn error_to_legacy(top: &mut Map) {
 /// Builds an `error` object from the message in `result`.
 fn error_to_json_rpc(top: &mut Map) {
     let result = top.remove("result");
-    let message = result
-        .as_ref()
-        .and_then(Variant::as_str)
-        .unwrap_or("unknown error");
+    let message = result.as_ref().and_then(Variant::as_str).unwrap_or("unknown error");
     let code = guess_error_code(message);
 
     let mut data = Map::new();

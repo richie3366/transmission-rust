@@ -23,11 +23,7 @@ pub(super) static CLIENTS: [(&str, &str, Format); 131] = [
     ("-BM", "BitMagnet", Format::FourDigit),
     ("-BN", "Baidu Netdisk", Format::NoVersion),
     ("-BOW", "Bits on Wheels", Format::BitsOnWheels),
-    (
-        "-BP",
-        "BitTorrent Pro (Azureus + Spyware)",
-        Format::FourDigit,
-    ),
+    ("-BP", "BitTorrent Pro (Azureus + Spyware)", Format::FourDigit),
     ("-BR", "BitRocket", Format::Bitrocket),
     ("-BS", "BTSlave", Format::FourDigit),
     ("-BT", "BitTorrent", Format::Utorrent),

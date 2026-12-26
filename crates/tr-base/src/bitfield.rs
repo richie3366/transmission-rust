@@ -39,10 +39,7 @@ fn count_ones(bytes: &[u8]) -> usize {
 impl Bitfield {
     #[must_use]
     pub fn new(len: usize) -> Self {
-        Self {
-            len,
-            ..Self::default()
-        }
+        Self { len, ..Self::default() }
     }
 
     /// The number of flags. Zero if it is not known yet.
@@ -72,9 +69,7 @@ impl Bitfield {
     }
 
     fn test_flag(&self, bit: usize) -> bool {
-        self.flags
-            .get(bit / 8)
-            .is_some_and(|byte| byte << (bit % 8) & 0x80 != 0)
+        self.flags.get(bit / 8).is_some_and(|byte| byte << (bit % 8) & 0x80 != 0)
     }
 
     /// The number of flags that are set.
@@ -185,11 +180,7 @@ impl Bitfield {
         }
         self.allocate(bit + 1);
         self.flags[bit / 8] ^= 0x80 >> (bit % 8);
-        let count = if value {
-            self.true_count + 1
-        } else {
-            self.true_count - 1
-        };
+        let count = if value { self.true_count + 1 } else { self.true_count - 1 };
         self.set_count(count);
     }
 
@@ -246,11 +237,7 @@ impl Bitfield {
     /// Makes room for `bits` flags, keeping the current values.
     fn allocate(&mut self, bits: usize) {
         let has_all = self.has_all();
-        let bits = if has_all {
-            bits.max(self.true_count)
-        } else {
-            bits
-        };
+        let bits = if has_all { bits.max(self.true_count) } else { bits };
         let bytes = bits.div_ceil(8);
         if self.flags.len() < bytes {
             if has_all {

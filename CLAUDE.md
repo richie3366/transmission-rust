@@ -14,6 +14,9 @@ Rust port of Transmission. `REFERENCE.md` names the C++ commit that defines corr
 
 ## Checks
 
+Run these on macOS, and the tests also with `tools/linux/run.sh`. Windows code is checked with
+`cargo clippy --target x86_64-pc-windows-msvc`.
+
     cargo nextest run --workspace
     cargo test --workspace --doc
     cargo clippy --workspace --all-targets -- -D warnings

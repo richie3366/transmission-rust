@@ -40,10 +40,7 @@ fn magnet_spellings() {
         let magnet = Magnet::parse(&link).unwrap();
         assert_eq!(hex, magnet.info_hash_string());
         assert_eq!("Display Name", magnet.name);
-        assert_eq!(
-            ["http://server.webseed.org/path/to/file"],
-            magnet.webseeds[..]
-        );
+        assert_eq!(["http://server.webseed.org/path/to/file"], magnet.webseeds[..]);
         let trackers: Vec<_> = magnet
             .trackers
             .iter()
@@ -55,11 +52,7 @@ fn magnet_spellings() {
                 "http://tracker.openbittorrent.com/announce",
                 "http://tracker.openbittorrent.com/scrape",
             ),
-            (
-                1,
-                "http://tracker.opentracker.org/announce",
-                "http://tracker.opentracker.org/scrape",
-            ),
+            (1, "http://tracker.opentracker.org/announce", "http://tracker.opentracker.org/scrape"),
         ];
         assert_eq!(expected[..], trackers);
     }
@@ -74,17 +67,9 @@ fn magnet_spellings() {
 
     let v2 = "11".repeat(32);
     let link = format!("magnet:?xt=urn:btih:{hex}&xt=urn:btmh:1220{v2}");
-    assert_eq!(
-        v2,
-        to_hex(&Magnet::parse(&link).unwrap().info_hash_v2.unwrap())
-    );
+    assert_eq!(v2, to_hex(&Magnet::parse(&link).unwrap().info_hash_v2.unwrap()));
 
-    for bad in [
-        "",
-        "magnet:?dn=x",
-        "magnet:?xt=urn:btih:xyz",
-        "http://example.com/",
-    ] {
+    for bad in ["", "magnet:?dn=x", "magnet:?xt=urn:btih:xyz", "http://example.com/"] {
         assert!(Magnet::parse(bad).is_err(), "{bad}");
     }
 }
@@ -130,19 +115,12 @@ fn rejects_malformed_torrents() {
         ("i1e".to_owned(), Some(Error::NotADictionary)),
         ("le".to_owned(), Some(Error::NotADictionary)),
         ("de".to_owned(), Some(Error::MissingInfo)),
-        (
-            ok.replacen("lengthi2e", "lengthi-2e", 1),
-            Some(Error::FileSize(-2)),
-        ),
+        (ok.replacen("lengthi2e", "lengthi-2e", 1), Some(Error::FileSize(-2))),
         (ok.replace("i32768e", "i0e"), Some(Error::PieceLength(0))),
         (ok.replace("i32768e", "i-1e"), Some(Error::PieceLength(-1))),
         (
-            ok.replace("lengthi2e", "lengthi9223372036854775807e")
-                .replace("i32768e", "i1e"),
-            Some(Error::PieceCount {
-                expected: u64::MAX - 1,
-                actual: 1,
-            }),
+            ok.replace("lengthi2e", "lengthi9223372036854775807e").replace("i32768e", "i1e"),
+            Some(Error::PieceCount { expected: u64::MAX - 1, actual: 1 }),
         ),
     ];
     for (text, expected) in tests {
@@ -157,24 +135,12 @@ fn error_messages() {
         ("missing-pieces-key.torrent", "missing v1 metadata"),
         ("bad-pieces-key.torrent", "missing v1 metadata"),
         ("empty-pieces-key.torrent", "missing v1 metadata"),
-        (
-            "too-few-pieces.torrent",
-            "'pieces' and torrent size mismatch: 7, 6",
-        ),
-        (
-            "too-many-pieces.torrent",
-            "'pieces' and torrent size mismatch: 5, 6",
-        ),
+        ("too-few-pieces.torrent", "'pieces' and torrent size mismatch: 7, 6"),
+        ("too-many-pieces.torrent", "'pieces' and torrent size mismatch: 5, 6"),
         ("dup-pieces-key.torrent", "invalid duplicate 'pieces'"),
-        (
-            "invalid-pieces-length.torrent",
-            "invalid 'pieces' size: 119",
-        ),
+        ("invalid-pieces-length.torrent", "invalid 'pieces' size: 119"),
     ] {
-        assert_eq!(
-            expected,
-            Metainfo::parse(&asset(name)).unwrap_err().to_string()
-        );
+        assert_eq!(expected, Metainfo::parse(&asset(name)).unwrap_err().to_string());
     }
     assert!(Metainfo::parse(&asset("perfect-pieces.torrent")).is_ok());
     let error = Metainfo::parse(&asset("dup-files.torrent")).unwrap_err();
@@ -191,19 +157,10 @@ fn info_dictionary_position() {
 #[test]
 fn info_hash_covers_original_bytes() {
     for (name, expected) in [
-        (
-            "unordered-info-dict.torrent",
-            "e44a814ac5ed962f9181638d1136a6aface3f734",
-        ),
-        (
-            "perfect-pieces.torrent",
-            "efa7eb3dec5661698f353fde079418543a63e872",
-        ),
+        ("unordered-info-dict.torrent", "e44a814ac5ed962f9181638d1136a6aface3f734"),
+        ("perfect-pieces.torrent", "efa7eb3dec5661698f353fde079418543a63e872"),
     ] {
-        assert_eq!(
-            expected,
-            Metainfo::parse(&asset(name)).unwrap().info_hash_string()
-        );
+        assert_eq!(expected, Metainfo::parse(&asset(name)).unwrap().info_hash_string());
     }
 }
 
@@ -223,21 +180,12 @@ fn webseeds() {
         )
     };
     for (name, expected) in [
-        (
-            "debian-11.2.0-amd64-DVD-1.iso.torrent",
-            vec![debian("release"), debian("archive")],
-        ),
+        ("debian-11.2.0-amd64-DVD-1.iso.torrent", vec![debian("release"), debian("archive")]),
         (
             "webseed-getright-list.torrent",
-            vec![
-                "http://www.webseed-one.com/".into(),
-                "http://webseed-two.com/".into(),
-            ],
+            vec!["http://www.webseed-one.com/".into(), "http://webseed-two.com/".into()],
         ),
-        (
-            "webseed-getright-string.torrent",
-            vec!["http://www.webseed-one.com/".into()],
-        ),
+        ("webseed-getright-string.torrent", vec!["http://www.webseed-one.com/".into()]),
     ] {
         assert_eq!(expected, Metainfo::parse(&asset(name)).unwrap().webseeds);
     }
@@ -274,30 +222,15 @@ fn sanitized_paths() {
         ("hello#.txt", true, true),
     ];
     for (name, unix, all) in tests {
-        assert_eq!(
-            all,
-            is_path_sanitized(name, NameRules::AllSystems),
-            "{name}"
-        );
+        assert_eq!(all, is_path_sanitized(name, NameRules::AllSystems), "{name}");
         if cfg!(unix) {
-            assert_eq!(
-                unix,
-                is_path_sanitized(name, NameRules::ThisSystem),
-                "{name}"
-            );
+            assert_eq!(unix, is_path_sanitized(name, NameRules::ThisSystem), "{name}");
         }
     }
     for name in ["foo.", "foo..", " foo ", " foo", "foo "] {
-        assert_eq!(
-            cfg!(not(windows)),
-            is_path_sanitized(name, NameRules::ThisSystem),
-            "{name}"
-        );
+        assert_eq!(cfg!(not(windows)), is_path_sanitized(name, NameRules::ThisSystem), "{name}");
     }
-    assert_eq!(
-        "_COM1/a_b",
-        sanitize_path("COM1/a:b", NameRules::AllSystems)
-    );
+    assert_eq!("_COM1/a_b", sanitize_path("COM1/a:b", NameRules::AllSystems));
 }
 
 #[test]

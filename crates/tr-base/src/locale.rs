@@ -36,11 +36,7 @@ impl NumberFormat {
 
         let mut out = format!("{sign}{}", self.group(digits));
         if !fraction.is_empty() {
-            out += if self.decimal_point.is_empty() {
-                "."
-            } else {
-                &self.decimal_point
-            };
+            out += if self.decimal_point.is_empty() { "." } else { &self.decimal_point };
             out += fraction;
         }
         out
@@ -70,18 +66,13 @@ impl NumberFormat {
 static NUMBER_FORMAT: RwLock<NumberFormat> = RwLock::new(NumberFormat::C);
 
 pub fn set_number_format(format: NumberFormat) {
-    *NUMBER_FORMAT
-        .write()
-        .unwrap_or_else(|poisoned| poisoned.into_inner()) = format;
+    *NUMBER_FORMAT.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = format;
 }
 
 /// Formats `value` with a fixed number of decimals in the current locale.
 #[must_use]
 pub fn format_float(value: f64, decimals: usize) -> String {
-    NUMBER_FORMAT
-        .read()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-        .format(value, decimals)
+    NUMBER_FORMAT.read().unwrap_or_else(|poisoned| poisoned.into_inner()).format(value, decimals)
 }
 
 #[cfg(test)]

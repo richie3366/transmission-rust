@@ -13,12 +13,7 @@ fn compact_forms() {
     ];
     let tests = [
         (AddressFamily::V4, &v4[..], "10.10.10.5", 128),
-        (
-            AddressFamily::V6,
-            &v6[..],
-            "1002:1035:4527:3546:7854:1237:3247:3217",
-            6881,
-        ),
+        (AddressFamily::V6, &v6[..], "1002:1035:4527:3546:7854:1237:3247:3217", 6881),
     ];
 
     for (family, bytes, address, port) in tests {
@@ -47,10 +42,7 @@ fn compact_forms() {
 fn pex_flags() {
     let two = [1, 2, 3, 4, 0, 1, 5, 6, 7, 8, 0, 2];
     let flags = |bytes: &[u8], flags: &[u8]| -> Vec<u8> {
-        Pex::from_compact(AddressFamily::V4, bytes, flags)
-            .iter()
-            .map(|pex| pex.flags)
-            .collect()
+        Pex::from_compact(AddressFamily::V4, bytes, flags).iter().map(|pex| pex.flags).collect()
     };
     assert_eq!([7, 9], flags(&two, &[7, 9])[..]);
     assert_eq!([0, 0], flags(&two, &[7])[..]);
@@ -94,37 +86,19 @@ fn compares_addresses() {
         ("0.0.0.0", "255.255.255.255", Less),
         ("8.8.8.8", "8.8.8.8", Equal),
         ("8.8.8.8", "2001:0:0eab:dead::a0:abcd:4e", Less),
-        (
-            "2001:1890:1112:1::20",
-            "2001:0:0eab:dead::a0:abcd:4e",
-            Greater,
-        ),
-        (
-            "2001:1890:1112:1::20",
-            "[2001:0:0eab:dead::a0:abcd:4e]",
-            Greater,
-        ),
+        ("2001:1890:1112:1::20", "2001:0:0eab:dead::a0:abcd:4e", Greater),
+        ("2001:1890:1112:1::20", "[2001:0:0eab:dead::a0:abcd:4e]", Greater),
         ("2001:1890:1112:1::20", "2001:1890:1112:1::20", Equal),
         ("2001:1890:1112:1::20", "[2001:1890:1112:1::20]", Equal),
     ];
     for (a, b, expected) in tests {
-        assert_eq!(
-            expected,
-            parse_address(a).unwrap().cmp(&parse_address(b).unwrap()),
-            "{a} {b}"
-        );
+        assert_eq!(expected, parse_address(a).unwrap().cmp(&parse_address(b).unwrap()), "{a} {b}");
     }
 }
 
 #[test]
 fn unwraps_mapped_addresses() {
-    for native in [
-        "1.0.0.0",
-        "10.255.0.255",
-        "127.0.0.0",
-        "169.254.255.255",
-        "224.0.0.0",
-    ] {
+    for native in ["1.0.0.0", "10.255.0.255", "127.0.0.0", "169.254.255.255", "224.0.0.0"] {
         let mapped = parse_address(&format!("::ffff:{native}")).unwrap();
         assert_eq!(native, mapped.unmapped_ipv4().unwrap().to_string());
     }
@@ -152,21 +126,14 @@ fn is_valid_for_peers() {
     ];
     for (text, expected) in tests {
         let address = SocketAddress::parse(text).unwrap();
-        assert_eq!(
-            expected,
-            address.is_valid_for_peers(PeerFrom::Tracker),
-            "{text}"
-        );
+        assert_eq!(expected, address.is_valid_for_peers(PeerFrom::Tracker), "{text}");
     }
 
     let names_our_host = [PeerFrom::Incoming, PeerFrom::Lpd, PeerFrom::Resume];
     for text in ["127.0.0.1:6881", "[::1]:6881"] {
         let address = SocketAddress::parse(text).unwrap();
         for from in PeerFrom::ALL {
-            assert_eq!(
-                names_our_host.contains(from),
-                address.is_valid_for_peers(*from)
-            );
+            assert_eq!(names_our_host.contains(from), address.is_valid_for_peers(*from));
         }
     }
 }

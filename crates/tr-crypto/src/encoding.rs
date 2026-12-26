@@ -4,12 +4,10 @@ use std::fmt::Write;
 
 #[must_use]
 pub fn to_hex(bytes: &[u8]) -> String {
-    bytes
-        .iter()
-        .fold(String::with_capacity(bytes.len() * 2), |mut out, byte| {
-            let _ = write!(out, "{byte:02x}");
-            out
-        })
+    bytes.iter().fold(String::with_capacity(bytes.len() * 2), |mut out, byte| {
+        let _ = write!(out, "{byte:02x}");
+        out
+    })
 }
 
 /// Reads exactly `N` bytes. Upper and lower case are accepted.
@@ -33,12 +31,7 @@ pub fn sha1_from_base32(text: &str) -> Option<[u8; 20]> {
         return None;
     }
     let mut out = [0; 20];
-    for (chunk, digits) in out
-        .as_chunks_mut::<5>()
-        .0
-        .iter_mut()
-        .zip(text.as_bytes().chunks(8))
-    {
+    for (chunk, digits) in out.as_chunks_mut::<5>().0.iter_mut().zip(text.as_bytes().chunks(8)) {
         let mut bits = 0_u64;
         for digit in digits {
             let value = match digit.to_ascii_uppercase() {

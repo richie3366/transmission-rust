@@ -14,15 +14,9 @@ fn info() -> BlockInfo {
 fn assert_location(byte: u64, location: Location) {
     assert_eq!(byte, location.byte);
     assert_eq!(byte / u64::from(BLOCK_SIZE), u64::from(location.block));
-    assert_eq!(
-        byte % u64::from(BLOCK_SIZE),
-        u64::from(location.block_offset)
-    );
+    assert_eq!(byte % u64::from(BLOCK_SIZE), u64::from(location.block_offset));
     assert_eq!(byte / u64::from(PIECE_SIZE), u64::from(location.piece));
-    assert_eq!(
-        byte % u64::from(PIECE_SIZE),
-        u64::from(location.piece_offset)
-    );
+    assert_eq!(byte % u64::from(PIECE_SIZE), u64::from(location.piece_offset));
 }
 
 #[test]
@@ -69,18 +63,9 @@ fn spans() {
     let block = u64::from(BLOCK_SIZE);
     let piece = u64::from(PIECE_SIZE);
     assert_eq!(0..block, info.byte_span_for_block(0));
-    assert_eq!(
-        TOTAL_SIZE - 1..TOTAL_SIZE,
-        info.byte_span_for_block(info.block_count() - 1)
-    );
-    assert_eq!(
-        block..block * 3 / 2,
-        info.byte_span_for_request(0, BLOCK_SIZE, BLOCK_SIZE / 2)
-    );
-    assert_eq!(
-        piece * 2 - 1..piece * 2,
-        info.byte_span_for_request(1, PIECE_SIZE - 1, 1)
-    );
+    assert_eq!(TOTAL_SIZE - 1..TOTAL_SIZE, info.byte_span_for_block(info.block_count() - 1));
+    assert_eq!(block..block * 3 / 2, info.byte_span_for_request(0, BLOCK_SIZE, BLOCK_SIZE / 2));
+    assert_eq!(piece * 2 - 1..piece * 2, info.byte_span_for_request(1, PIECE_SIZE - 1, 1));
     assert_eq!(TOTAL_SIZE - 1..TOTAL_SIZE, info.byte_span_for_piece(4));
 }
 
@@ -99,10 +84,7 @@ fn locations() {
     }
     for index in 0..PIECE_COUNT {
         assert_location(piece * u64::from(index), info.piece_loc(index, 0));
-        assert_eq!(
-            info.block_loc(index * BLOCKS_PER_PIECE),
-            info.piece_loc(index, 0)
-        );
+        assert_eq!(info.block_loc(index * BLOCKS_PER_PIECE), info.piece_loc(index, 0));
     }
     for offset in [PIECE_SIZE - 1, PIECE_SIZE, PIECE_SIZE + 1] {
         assert_location(u64::from(offset), info.piece_loc(0, offset));

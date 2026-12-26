@@ -318,10 +318,7 @@ impl SocketAddress {
         } else {
             IpAddr::from(<[u8; 16]>::try_from(address).ok()?)
         };
-        Some(Self {
-            address,
-            port: u16::from_be_bytes(*port),
-        })
+        Some(Self { address, port: u16::from_be_bytes(*port) })
     }
 
     pub fn write_compact(&self, out: &mut Vec<u8>) {
@@ -369,10 +366,7 @@ impl std::fmt::Display for SocketAddress {
 
 impl From<SocketAddr> for SocketAddress {
     fn from(from: SocketAddr) -> Self {
-        Self {
-            address: from.ip(),
-            port: from.port(),
-        }
+        Self { address: from.ip(), port: from.port() }
     }
 }
 
@@ -413,10 +407,7 @@ impl Ord for Pex {
 impl Pex {
     #[must_use]
     pub fn new(socket_address: SocketAddress) -> Self {
-        Self {
-            socket_address,
-            flags: 0,
-        }
+        Self { socket_address, flags: 0 }
     }
 
     /// Reads a list of addresses. Extra bytes at the end are ignored.
@@ -425,19 +416,12 @@ impl Pex {
     #[must_use]
     pub fn from_compact(family: AddressFamily, bytes: &[u8], flags: &[u8]) -> Vec<Self> {
         let chunks = bytes.chunks_exact(family.compact_len());
-        let flags = if flags.len() == chunks.len() {
-            flags
-        } else {
-            &[]
-        };
+        let flags = if flags.len() == chunks.len() { flags } else { &[] };
         chunks
             .enumerate()
             .filter_map(|(i, chunk)| {
                 let socket_address = SocketAddress::from_compact(chunk)?;
-                Some(Self {
-                    socket_address,
-                    flags: flags.get(i).copied().unwrap_or(0),
-                })
+                Some(Self { socket_address, flags: flags.get(i).copied().unwrap_or(0) })
             })
             .collect()
     }

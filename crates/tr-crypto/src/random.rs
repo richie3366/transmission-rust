@@ -14,9 +14,5 @@ pub fn fill(buffer: &mut [u8]) {
 /// A number from zero up to, but not including, `limit`. Zero if `limit` is zero.
 #[must_use]
 pub fn below(limit: usize) -> usize {
-    if limit == 0 {
-        0
-    } else {
-        rand::rng().random_range(0..limit)
-    }
+    if limit == 0 { 0 } else { rand::rng().random_range(0..limit) }
 }

@@ -15,10 +15,7 @@ pub fn parse_int_prefix_radix<T: TryFrom<i128>>(text: &str, radix: u32) -> Optio
         _ => (false, text),
     };
 
-    let len = digits
-        .bytes()
-        .take_while(|byte| char::from(*byte).is_digit(radix))
-        .count();
+    let len = digits.bytes().take_while(|byte| char::from(*byte).is_digit(radix)).count();
     let (digits, rest) = digits.split_at(len);
     let value = i128::from_str_radix(digits, radix).ok()?;
     let value = if negative { -value } else { value };
@@ -43,25 +40,13 @@ pub fn parse_int<T: TryFrom<i128>>(text: &str) -> Option<T> {
 pub fn parse_float_prefix(text: &str) -> Option<(f64, &str)> {
     let bytes = text.as_bytes();
     let digits_from = |start: usize| {
-        bytes
-            .get(start..)
-            .unwrap_or_default()
-            .iter()
-            .take_while(|b| b.is_ascii_digit())
-            .count()
+        bytes.get(start..).unwrap_or_default().iter().take_while(|b| b.is_ascii_digit()).count()
     };
 
     let sign = usize::from(bytes.first() == Some(&b'-'));
-    for (name, value) in [
-        ("infinity", f64::INFINITY),
-        ("inf", f64::INFINITY),
-        ("nan", f64::NAN),
-    ] {
+    for (name, value) in [("infinity", f64::INFINITY), ("inf", f64::INFINITY), ("nan", f64::NAN)] {
         let end = sign + name.len();
-        if bytes
-            .get(sign..end)
-            .is_some_and(|word| word.eq_ignore_ascii_case(name.as_bytes()))
-        {
+        if bytes.get(sign..end).is_some_and(|word| word.eq_ignore_ascii_case(name.as_bytes())) {
             return Some((if sign == 1 { -value } else { value }, &text[end..]));
         }
     }
@@ -131,11 +116,7 @@ pub fn parse_number_range(text: &str) -> Vec<i32> {
 pub fn truncate_float(value: f64, decimals: usize) -> f64 {
     let mut text = format!("{value:.15}");
     if let Some(point) = text.find('.') {
-        text.truncate(if decimals == 0 {
-            point
-        } else {
-            point + decimals + 1
-        });
+        text.truncate(if decimals == 0 { point } else { point + decimals + 1 });
     }
     text.parse().unwrap_or(0.0)
 }
@@ -184,10 +165,7 @@ mod tests {
         assert_eq!(None, parse_int::<i32>(" 1"));
         assert_eq!(None, parse_int::<i32>("+1"));
         assert_eq!(None, parse_int::<i32>(""));
-        assert_eq!(
-            None,
-            parse_int::<u64>("99999999999999999999999999999999999999999999")
-        );
+        assert_eq!(None, parse_int::<u64>("99999999999999999999999999999999999999999999"));
         assert_eq!(Some((0o22, "")), parse_int_prefix_radix::<u16>("022", 8));
     }
 
@@ -207,10 +185,7 @@ mod tests {
     fn parses_number_ranges() {
         let expected: Vec<i32> = (1..=10).chain([13]).chain(16..=19).collect();
         assert_eq!(expected, parse_number_range("1-10,13,16-19"));
-        assert_eq!(
-            (1..=7).collect::<Vec<_>>(),
-            parse_number_range("1-5,3-7,2-6")
-        );
+        assert_eq!((1..=7).collect::<Vec<_>>(), parse_number_range("1-5,3-7,2-6"));
         assert!(parse_number_range("1-Hello").is_empty());
         assert!(parse_number_range("1-").is_empty());
         assert!(parse_number_range("Hello").is_empty());
@@ -221,10 +196,7 @@ mod tests {
     fn truncates_floats() {
         assert_eq!("100.00%", format!("{:.2}%", 99.999));
         assert_eq!("99.99%", format!("{:.2}%", truncate_float(99.999, 2)));
-        assert_eq!(
-            "403650.6562",
-            format!("{:.4}", truncate_float(403_650.656_250, 4))
-        );
+        assert_eq!("403650.6562", format!("{:.4}", truncate_float(403_650.656_250, 4)));
         assert_eq!("2.15", format!("{:.2}", truncate_float(2.15, 2)));
         assert_eq!("2.05", format!("{:.2}", truncate_float(2.05, 2)));
         assert_eq!("3.33", format!("{:.2}", truncate_float(3.333_333, 2)));

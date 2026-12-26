@@ -171,18 +171,10 @@ fn decode_shadow_style(id: &PeerId) -> Option<String> {
         b'U' => "UPnP NAT Bit Torrent",
         _ => return None,
     };
-    let len = id[1..6]
-        .iter()
-        .rposition(|ch| *ch != b'-')
-        .map_or(0, |i| i + 1);
+    let len = id[1..6].iter().rposition(|ch| *ch != b'-').map_or(0, |i| i + 1);
     let digits = id[1..=len]
         .iter()
-        .map(|ch| {
-            DIGITS
-                .iter()
-                .position(|digit| digit == ch)
-                .map(|value| value.to_string())
-        })
+        .map(|ch| DIGITS.iter().position(|digit| digit == ch).map(|value| value.to_string()))
         .collect::<Option<Vec<_>>>()?;
     Some(format!("{name} {}", digits.join(".")).trim_end().to_owned())
 }
@@ -195,11 +187,7 @@ fn decode_bitcomet_style(id: &PeerId) -> Option<String> {
         b"xUTB" => "(Mod 2) ",
         _ => return None,
     };
-    let name = if &id[6..10] == b"LORD" {
-        "BitLord"
-    } else {
-        "BitComet"
-    };
+    let name = if &id[6..10] == b"LORD" { "BitLord" } else { "BitComet" };
     Some(format!("{name} {modification}{}.{:02}", id[4], id[5]))
 }
 
@@ -212,15 +200,10 @@ pub fn client_name(id: &PeerId) -> String {
         return name;
     }
     if id[0] == 0 && &id[2..4] == b"BS" {
-        return format!(
-            "BitSpirit {}",
-            if id[1] == 0 { 1 } else { id[1].cast_signed() }
-        );
+        return format!("BitSpirit {}", if id[1] == 0 { 1 } else { id[1].cast_signed() });
     }
 
-    let known = table::CLIENTS
-        .iter()
-        .find(|(prefix, _, _)| id.starts_with(prefix.as_bytes()));
+    let known = table::CLIENTS.iter().find(|(prefix, _, _)| id.starts_with(prefix.as_bytes()));
     if let Some((_, name, format)) = known {
         return to_utf8(&[name.as_bytes(), &format.version(id)].concat());
     }

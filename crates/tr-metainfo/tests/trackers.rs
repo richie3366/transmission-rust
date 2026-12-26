@@ -13,9 +13,7 @@ fn list(trackers: &[(&str, u32)]) -> AnnounceList {
 }
 
 fn entries(list: &AnnounceList) -> Vec<(&str, u32)> {
-    list.iter()
-        .map(|tracker| (tracker.announce.as_str(), tracker.tier))
-        .collect()
+    list.iter().map(|tracker| (tracker.announce.as_str(), tracker.tier)).collect()
 }
 
 #[test]
@@ -23,10 +21,7 @@ fn adds_trackers() {
     let list = list(&[("https://example.org/announce", 2)]);
     let tracker = list.get(0).unwrap();
     assert_eq!("https://example.org/announce", tracker.announce);
-    assert_eq!(
-        Some("https://example.org/scrape"),
-        tracker.scrape.as_deref()
-    );
+    assert_eq!(Some("https://example.org/scrape"), tracker.scrape.as_deref());
     assert_eq!(2, tracker.tier);
     assert_eq!("example.org", tracker.url().host);
     assert_eq!("example.org", tracker.url().authority);
@@ -51,24 +46,15 @@ fn groups_siblings_into_one_tier() {
 #[test]
 fn derives_scrape_urls() {
     let tests = [
-        (
-            "https://www.example.com/announce",
-            Some("https://www.example.com/scrape"),
-        ),
+        ("https://www.example.com/announce", Some("https://www.example.com/scrape")),
         (
             "https://www.example.com/announce.php?k=1",
             Some("https://www.example.com/scrape.php?k=1"),
         ),
         ("https://www.example.com/foo", None),
         ("https://www.example.com/announce/foo", None),
-        (
-            "udp://www.example.com:999/",
-            Some("udp://www.example.com:999/"),
-        ),
-        (
-            "udp://www.example.com:999/announce",
-            Some("udp://www.example.com:999/scrape"),
-        ),
+        ("udp://www.example.com:999/", Some("udp://www.example.com:999/")),
+        ("udp://www.example.com:999/announce", Some("udp://www.example.com:999/scrape")),
     ];
     for (announce, expected) in tests {
         assert_eq!(expected, announce_to_scrape(announce).as_deref());
@@ -128,10 +114,9 @@ fn replaces_trackers() {
     let original = list(&[(old, 1)]);
     let id = original.get(0).unwrap().id;
 
-    for new in [
-        "https://www.example.com/2/announce",
-        "https://www.example.com/2/announce?pass=1999",
-    ] {
+    for new in
+        ["https://www.example.com/2/announce", "https://www.example.com/2/announce?pass=1999"]
+    {
         let mut list = original.clone();
         assert!(list.replace(id, new));
         assert_eq!([(new, 1)][..], entries(&list));
@@ -162,17 +147,9 @@ fn parses_text() {
         assert_eq!(expected, list.to_string());
     }
 
-    let text = format!(
-        "{a}\n{b}\n\n{c}\n{}\n{}\n\n{}\n",
-        url("d"),
-        url("e"),
-        url("f")
-    );
+    let text = format!("{a}\n{b}\n\n{c}\n{}\n{}\n\n{}\n", url("d"), url("e"), url("f"));
     let list = AnnounceList::parse(&text).unwrap();
-    assert_eq!(
-        [0, 0, 1, 1, 1, 2][..],
-        list.iter().map(|t| t.tier).collect::<Vec<_>>()
-    );
+    assert_eq!([0, 0, 1, 1, 1, 2][..], list.iter().map(|t| t.tier).collect::<Vec<_>>());
     assert_eq!(text, list.to_string());
 
     assert_eq!(1, AnnounceList::parse(&a).unwrap().len());
@@ -208,10 +185,7 @@ fn edits_torrent_files() {
         ("https://www.example.com/c/announce", 2),
     ]);
 
-    for name in [
-        "Android-x86 8.1 r6 iso.torrent",
-        "unordered-info-dict.torrent",
-    ] {
+    for name in ["Android-x86 8.1 r6 iso.torrent", "unordered-info-dict.torrent"] {
         let original = asset(name);
         let mut raw = RawTorrent::parse(&original).unwrap();
         raw.set_trackers(&trackers);
@@ -225,12 +199,7 @@ fn edits_torrent_files() {
 
         let mut raw = RawTorrent::parse(&raw.to_bytes()).unwrap();
         raw.set_trackers(&AnnounceList::new());
-        assert!(
-            Metainfo::parse(&raw.to_bytes())
-                .unwrap()
-                .trackers
-                .is_empty()
-        );
+        assert!(Metainfo::parse(&raw.to_bytes()).unwrap().trackers.is_empty());
     }
 
     for bad in ["", "i1e", "le", "3:abc", "d", "d1:ae"] {

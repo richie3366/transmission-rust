@@ -63,13 +63,7 @@ pub struct Parser<'a> {
 impl<'a> Parser<'a> {
     #[must_use]
     pub fn new(input: &'a [u8], max_depth: usize) -> Self {
-        Self {
-            input,
-            position: 0,
-            stack: Vec::new(),
-            max_depth,
-            done: false,
-        }
+        Self { input, position: 0, stack: Vec::new(), max_depth, done: false }
     }
 
     /// How many bytes were read so far.
@@ -101,11 +95,7 @@ impl<'a> Parser<'a> {
             Some(b'0'..=b'9') => {
                 let (string, len) = parse_string(rest).ok_or(Error::String)?;
                 self.position += len;
-                if is_key {
-                    Token::Key(string)
-                } else {
-                    Token::Bytes(string)
-                }
+                if is_key { Token::Key(string) } else { Token::Bytes(string) }
             }
             Some(b'i' | b'l' | b'd') if is_key => return Err(Error::Key),
             Some(b'i') => {
@@ -154,10 +144,7 @@ fn parse_int(input: &[u8]) -> Option<(i64, usize)> {
 
 /// Parses `<length>:<bytes>`. Returns the bytes and their encoded length.
 fn parse_string(input: &[u8]) -> Option<(&[u8], usize)> {
-    let digits = input
-        .iter()
-        .take_while(|byte| byte.is_ascii_digit())
-        .count();
+    let digits = input.iter().take_while(|byte| byte.is_ascii_digit()).count();
     if input.get(digits) != Some(&b':') {
         return None;
     }
@@ -273,9 +260,7 @@ mod tests {
         assert_eq!(Some((-3, 4)), parse_int(b"i-3e"));
         assert_eq!(Some((0, 3)), parse_int(b"i0e"));
         assert_eq!(Some((64, 4)), parse_int(b"i64ei32e"));
-        for bad in [
-            "i64", "", "ie", "i-e", "i6z4e", "i-03e", "i04e", "i00e", "i 1e", "i+1e",
-        ] {
+        for bad in ["i64", "", "ie", "i-e", "i6z4e", "i-03e", "i04e", "i00e", "i 1e", "i+1e"] {
             assert_eq!(None, parse_int(bad.as_bytes()), "{bad}");
         }
         assert_eq!(None, parse_int(b"i9223372036854775808e"));
@@ -287,14 +272,7 @@ mod tests {
         assert_eq!(Some((&b"boa"[..], 5)), parse_string(b"3:boat"));
         assert_eq!(Some((&b""[..], 2)), parse_string(b"0:"));
         assert_eq!(Some((&b"boat"[..], 7)), parse_string(b"04:boat"));
-        for bad in [
-            "99999999999999999999:boat",
-            "4:boa",
-            "4",
-            ":",
-            "",
-            "134217728:",
-        ] {
+        for bad in ["99999999999999999999:boat", "4:boa", "4", ":", "", "134217728:"] {
             assert_eq!(None, parse_string(bad.as_bytes()), "{bad}");
         }
     }

@@ -103,9 +103,7 @@ impl AnnounceList {
         });
         let tier = sibling.map_or(tier, |tracker| tracker.tier);
 
-        let position = self
-            .trackers
-            .partition_point(|tracker| tracker.tier <= tier);
+        let position = self.trackers.partition_point(|tracker| tracker.tier <= tier);
         let tracker = Tracker {
             announce: announce.to_owned(),
             scrape: announce_to_scrape(announce),
@@ -120,13 +118,8 @@ impl AnnounceList {
     fn can_add(&self, url: &Url<'_>) -> bool {
         self.trackers.iter().all(|tracker| {
             let other = tracker.url();
-            (
-                other.scheme,
-                other.host,
-                other.port,
-                other.path,
-                other.query,
-            ) != (url.scheme, url.host, url.port, url.path, url.query)
+            (other.scheme, other.host, other.port, other.path, other.query)
+                != (url.scheme, url.host, url.port, url.path, url.query)
         })
     }
 
@@ -145,8 +138,7 @@ impl AnnounceList {
 
     /// Returns whether the tracker was listed.
     pub fn remove(&mut self, announce: &str) -> bool {
-        self.remove_where(|tracker| tracker.announce == announce)
-            .is_some()
+        self.remove_where(|tracker| tracker.announce == announce).is_some()
     }
 
     /// Returns whether the tracker was listed.
@@ -211,11 +203,7 @@ impl AnnounceList {
         }
         if self.trackers.len() > 1 {
             let tiers = self.tiers().map(|tier| {
-                Variant::List(
-                    tier.iter()
-                        .map(|tracker| tracker.announce.as_str().into())
-                        .collect(),
-                )
+                Variant::List(tier.iter().map(|tracker| tracker.announce.as_str().into()).collect())
             });
             torrent.insert("announce-list", Variant::List(tiers.collect()));
         }

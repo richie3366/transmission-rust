@@ -35,10 +35,7 @@ fn file_offset() {
     assert_eq!(TOTAL, FILE_SIZES.iter().sum());
     let map = map();
     assert_eq!(Some((0, 0)), map.file_offset(0));
-    assert_eq!(
-        Some((0, FILE_SIZES[0] - 1)),
-        map.file_offset(FILE_SIZES[0] - 1)
-    );
+    assert_eq!(Some((0, FILE_SIZES[0] - 1)), map.file_offset(FILE_SIZES[0] - 1));
     // empty files are skipped
     assert_eq!(Some((5, 0)), map.file_offset(FILE_SIZES[0]));
     assert_eq!(Some((12, FILE_SIZES[12] - 1)), map.file_offset(TOTAL - 1));
@@ -96,9 +93,7 @@ impl PriorityTest {
     fn set(&mut self, file: usize, priority: Priority, pieces: &[usize]) {
         assert!(self.actual.set(&self.map, file, priority));
         self.files[file] = priority;
-        pieces
-            .iter()
-            .for_each(|piece| self.pieces[*piece] = priority);
+        pieces.iter().for_each(|piece| self.pieces[*piece] = priority);
         self.check();
     }
 
@@ -188,18 +183,12 @@ struct WantedTest {
 impl WantedTest {
     fn set(&mut self, files: &[usize], wanted: bool) {
         self.actual.set_many(files, wanted);
-        files
-            .iter()
-            .for_each(|file| self.files.assign(*file, wanted));
+        files.iter().for_each(|file| self.files.assign(*file, wanted));
     }
 
     fn check(&self) {
         for file in 0..FILE_SIZES.len() {
-            assert_eq!(
-                self.files.test(file),
-                self.actual.file_wanted(file),
-                "file {file}"
-            );
+            assert_eq!(self.files.test(file), self.actual.file_wanted(file), "file {file}");
         }
         for piece in 0..10 {
             let actual = self.actual.piece_wanted(&self.map, piece as u32);
@@ -212,12 +201,7 @@ impl WantedTest {
 fn wanted() {
     let map = map();
     let actual = FilesWanted::new(&map);
-    let mut test = WantedTest {
-        map,
-        actual,
-        files: Bitfield::new(17),
-        pieces: Bitfield::new(10),
-    };
+    let mut test = WantedTest { map, actual, files: Bitfield::new(17), pieces: Bitfield::new(10) };
     test.files.set_has_all();
     test.pieces.set_has_all();
     test.check();

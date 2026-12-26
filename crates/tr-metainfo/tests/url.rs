@@ -6,15 +6,8 @@ use tr_metainfo::url::{
 /// Checks scheme, host, port, site name, path, query and fragment.
 fn check(text: &str, expected: (&str, &str, u16, &str, &str, &str, &str)) {
     let url = Url::parse(text).unwrap_or_else(|| unreachable!("{text}"));
-    let actual = (
-        url.scheme,
-        url.host,
-        url.port,
-        url.site_name(),
-        url.path,
-        url.query,
-        url.fragment,
-    );
+    let actual =
+        (url.scheme, url.host, url.port, url.site_name(), url.path, url.query, url.fragment);
     assert_eq!(expected, actual, "{text}");
 }
 
@@ -28,53 +21,20 @@ fn parses_urls() {
     );
     check(
         "http://www.some-tracker.org:8080/some/path?key=val&foo=bar#fragment",
-        (
-            "http",
-            host,
-            8080,
-            "some-tracker",
-            "/some/path",
-            "key=val&foo=bar",
-            "fragment",
-        ),
+        ("http", host, 8080, "some-tracker", "/some/path", "key=val&foo=bar", "fragment"),
     );
     // public suffixes with one dot, and no subdomain
     check(
         "https://www.example.co.uk:8080/some/path",
-        (
-            "https",
-            "www.example.co.uk",
-            8080,
-            "example",
-            "/some/path",
-            "",
-            "",
-        ),
+        ("https", "www.example.co.uk", 8080, "example", "/some/path", "", ""),
     );
     check(
         "http://some-tracker.co.uk/some/other/path",
-        (
-            "http",
-            "some-tracker.co.uk",
-            80,
-            "some-tracker",
-            "/some/other/path",
-            "",
-            "",
-        ),
+        ("http", "some-tracker.co.uk", 80, "some-tracker", "/some/other/path", "", ""),
     );
-    check(
-        "https://WWW.Example.COM/",
-        ("https", "WWW.Example.COM", 443, "Example", "/", "", ""),
-    );
-    check(
-        "http://localhost/",
-        ("http", "localhost", 80, "localhost", "/", "", ""),
-    );
-    check(
-        "https://127.0.0.1:8080/p",
-        ("https", "127.0.0.1", 8080, "127.0.0.1", "/p", "", ""),
-    );
+    check("https://WWW.Example.COM/", ("https", "WWW.Example.COM", 443, "Example", "/", "", ""));
+    check("http://localhost/", ("http", "localhost", 80, "localhost", "/", "", ""));
+    check("https://127.0.0.1:8080/p", ("https", "127.0.0.1", 8080, "127.0.0.1", "/p", "", ""));
 }
 
 #[test]
@@ -83,39 +43,20 @@ fn parses_ipv6_hosts() {
     let bracketed = format!("[{bare}]");
     let bracketed = bracketed.as_str();
     let expected = |host, port| ("http", host, port, host, "/announce", "", "");
-    check(
-        &format!("http://{bracketed}:8080/announce"),
-        expected(bracketed, 8080),
-    );
-    check(
-        &format!("http://{bracketed}/announce"),
-        expected(bracketed, 80),
-    );
+    check(&format!("http://{bracketed}:8080/announce"), expected(bracketed, 8080));
+    check(&format!("http://{bracketed}/announce"), expected(bracketed, 80));
     check(&format!("http://{bare}/announce"), expected(bare, 80));
-    assert_eq!(
-        "::1",
-        Url::parse("http://[::1]/").unwrap().host_without_brackets()
-    );
-    assert_eq!(
-        "a.b",
-        Url::parse("http://a.b/").unwrap().host_without_brackets()
-    );
+    assert_eq!("::1", Url::parse("http://[::1]/").unwrap().host_without_brackets());
+    assert_eq!("a.b", Url::parse("http://a.b/").unwrap().host_without_brackets());
     assert_eq!(None, Url::parse("http://[::1/"));
 }
 
 #[test]
 fn rejects_bad_ports() {
     for port in ["invalid", "", "0", "-1", "65536"] {
-        assert_eq!(
-            None,
-            Url::parse(&format!("http://www.some-tracker.org:{port}/some/path"))
-        );
+        assert_eq!(None, Url::parse(&format!("http://www.some-tracker.org:{port}/some/path")));
     }
-    assert_eq!(
-        None,
-        Url::parse("zzz://www.example.com"),
-        "the default port is unknown"
-    );
+    assert_eq!(None, Url::parse("zzz://www.example.com"), "the default port is unknown");
 }
 
 #[test]
@@ -133,10 +74,7 @@ fn parses_magnet_links() {
 
 #[test]
 fn query_entries() {
-    let url = Url {
-        query: "a=1&b=two&c=si&d_has_no_val&e=&f&g=gee",
-        ..Url::default()
-    };
+    let url = Url { query: "a=1&b=two&c=si&d_has_no_val&e=&f&g=gee", ..Url::default() };
     let expected = [
         ("a", "1"),
         ("b", "two"),
@@ -173,10 +111,7 @@ fn validity() {
 
 #[test]
 fn log_names_hide_secrets() {
-    assert_eq!(
-        "https://a.org:443",
-        tracker_log_name("https://a.org/secret/announce?key=1")
-    );
+    assert_eq!("https://a.org:443", tracker_log_name("https://a.org/secret/announce?key=1"));
     assert_eq!("not a url", tracker_log_name("not a url"));
 }
 
@@ -210,32 +145,17 @@ fn decodes() {
 fn encodes() {
     for (text, expected) in [
         ("192.168.202.101", "192.168.202.101"),
-        (
-            "[2001:0:0eab:dead::a0:abcd:4e]",
-            "%5B2001%3A0%3A0eab%3Adead%3A%3Aa0%3Aabcd%3A4e%5D",
-        ),
+        ("[2001:0:0eab:dead::a0:abcd:4e]", "%5B2001%3A0%3A0eab%3Adead%3A%3Aa0%3Aabcd%3A4e%5D"),
         ("你好", "%E4%BD%A0%E5%A5%BD"),
         ("Letöltések", "Let%C3%B6lt%C3%A9sek"),
-        (
-            "Дыскаграфія",
-            "%D0%94%D1%8B%D1%81%D0%BA%D0%B0%D0%B3%D1%80%D0%B0%D1%84%D1%96%D1%8F",
-        ),
+        ("Дыскаграфія", "%D0%94%D1%8B%D1%81%D0%BA%D0%B0%D0%B3%D1%80%D0%B0%D1%84%D1%96%D1%8F"),
     ] {
         assert_eq!(expected, percent_encode(text.as_bytes()));
     }
     for (text, expected) in [
-        (
-            "https://example.com/Letöltések",
-            "https://example.com/Let%C3%B6lt%C3%A9sek",
-        ),
-        (
-            "https://example.com/Let%C3%B6lt%C3%A9sek",
-            "https://example.com/Let%C3%B6lt%C3%A9sek",
-        ),
-        (
-            "udp://你好.com/announce",
-            "udp://%E4%BD%A0%E5%A5%BD.com/announce",
-        ),
+        ("https://example.com/Letöltések", "https://example.com/Let%C3%B6lt%C3%A9sek"),
+        ("https://example.com/Let%C3%B6lt%C3%A9sek", "https://example.com/Let%C3%B6lt%C3%A9sek"),
+        ("udp://你好.com/announce", "udp://%E4%BD%A0%E5%A5%BD.com/announce"),
     ] {
         assert_eq!(expected, percent_encode_url(text));
     }

@@ -11,3 +11,8 @@ Each entry is a deliberate change in behaviour. Anything else that differs is a 
 | Editing torrents | The whole file is encoded again, which changes the info-hash if its keys were not sorted | The info dictionary keeps its original bytes |
 | Reading torrents | Negative file sizes become huge positive ones | They are rejected |
 | Tracker lists | Trackers in one tier are sorted by when their URL was first seen by the program | They keep the order in which they were added |
+| Removing torrents | A torrent with an empty name also cleans up the rest of the download folder | Only the torrent's own folder is cleaned |
+| Moving files between disks | The modification time is lost on Linux, so the torrent is checked again | It is kept |
+| Reading files | Reading past the end of a file that is too short counts as success | It is an error |
+| Watch folder | A file name is ignored forever after one file with that name was added | The name can be used again once the file is gone |
+| Scripts | Finished child processes of the whole program are collected, including those of other libraries | Only the script's own process is collected |

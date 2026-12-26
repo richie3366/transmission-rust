@@ -72,10 +72,7 @@ fn piece_sizes() {
         assert!(builder.set_piece_size(size));
         let metainfo = build(&mut builder);
         assert_eq!(size, metainfo.block_info.standard_piece_size());
-        assert_eq!(
-            40_000_u32.div_ceil(size) as usize,
-            metainfo.piece_hashes.len()
-        );
+        assert_eq!(40_000_u32.div_ceil(size) as usize, metainfo.piece_hashes.len());
     }
     for size in [0, 1024, 16383, 40_000] {
         assert!(!is_legal_piece_size(size));
@@ -98,10 +95,7 @@ fn piece_sizes() {
 fn announce_list_only_with_several_trackers() {
     let (_folder, path) = single_file();
     let mut builder = Builder::new(&path);
-    for (text, tiers) in [
-        ("udp://a.com:80", None),
-        ("udp://a.com:80\n\nudp://b.com:80", Some(2)),
-    ] {
+    for (text, tiers) in [("udp://a.com:80", None), ("udp://a.com:80\n\nudp://b.com:80", Some(2))] {
         builder.trackers = AnnounceList::parse(text).unwrap();
         build(&mut builder);
         let torrent = benc::parse(&builder.to_bytes()).unwrap();
@@ -121,31 +115,19 @@ fn write(folder: &Path, name: &str, contents: &str) {
 fn folders() {
     let folder = tempfile::tempdir().unwrap();
     let top = folder.path().join("top");
-    for (name, contents) in [
-        ("b.txt", "bb"),
-        ("A.txt", "a"),
-        ("sub/c.txt", "ccc"),
-        (".hidden", "x"),
-        ("empty", ""),
-    ] {
+    for (name, contents) in
+        [("b.txt", "bb"), ("A.txt", "a"), ("sub/c.txt", "ccc"), (".hidden", "x"), ("empty", "")]
+    {
         write(&top, name, contents);
     }
 
     let mut builder = Builder::new(&top);
     let files: Vec<_> = builder.files().iter().collect();
-    let expected = [
-        ("top/A.txt", 1),
-        ("top/b.txt", 2),
-        ("top/empty", 0),
-        ("top/sub/c.txt", 3),
-    ];
+    let expected = [("top/A.txt", 1), ("top/b.txt", 2), ("top/empty", 0), ("top/sub/c.txt", 3)];
     assert_eq!(expected[..], files);
 
     let metainfo = build(&mut builder);
-    assert_eq!(
-        [tr_crypto::hash::sha1(&[b"abbccc"])],
-        metainfo.piece_hashes[..]
-    );
+    assert_eq!([tr_crypto::hash::sha1(&[b"abbccc"])], metainfo.piece_hashes[..]);
 }
 
 #[test]
@@ -161,11 +143,7 @@ fn keeps_names_that_differ_only_by_case() {
 #[test]
 fn reports_problems() {
     let folder = tempfile::tempdir().unwrap();
-    assert!(
-        Builder::new(&folder.path().join("missing"))
-            .files()
-            .is_empty()
-    );
+    assert!(Builder::new(&folder.path().join("missing")).files().is_empty());
 
     write(folder.path(), "empty", "");
     let mut builder = Builder::new(&folder.path().join("empty"));

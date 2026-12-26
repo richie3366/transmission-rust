@@ -28,10 +28,7 @@ pub struct Units {
 impl Units {
     #[must_use]
     pub fn new(base: u64, names: [&str; 5]) -> Self {
-        Self {
-            base,
-            names: names.map(str::to_owned),
-        }
+        Self { base, names: names.map(str::to_owned) }
     }
 
     #[must_use]
@@ -120,10 +117,7 @@ impl<K: Kind> Quantity<K> {
     /// `value` is in bytes or bytes per second.
     #[must_use]
     pub const fn from_base(value: u64) -> Self {
-        Self {
-            base: value,
-            kind: PhantomData,
-        }
+        Self { base: value, kind: PhantomData }
     }
 
     #[must_use]
@@ -214,14 +208,8 @@ mod tests {
         assert_eq!("1 B/s", Speed::new(1, Scale::Bytes).to_string());
         assert_eq!("10 kB/s", Speed::new(10, Scale::Kilo).to_string());
         assert_eq!("999 kB/s", Speed::new(999, Scale::Kilo).to_string());
-        assert_eq!(
-            "99.22 kB/s",
-            Speed::from_float(99.22222, Scale::Kilo).to_string()
-        );
-        assert_eq!(
-            "999.2 kB/s",
-            Speed::from_float(999.22222, Scale::Kilo).to_string()
-        );
+        assert_eq!("99.22 kB/s", Speed::from_float(99.22222, Scale::Kilo).to_string());
+        assert_eq!("999.2 kB/s", Speed::from_float(999.22222, Scale::Kilo).to_string());
         assert_eq!("5000 TB", Storage::new(5000, Scale::Tera).to_string());
     }
 }

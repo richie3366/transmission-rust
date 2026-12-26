@@ -48,8 +48,7 @@ impl RawTorrent {
     }
 
     pub fn set(&mut self, key: &str, value: &Variant) {
-        self.entries
-            .insert(key.as_bytes().to_vec(), benc::to_bytes(value));
+        self.entries.insert(key.as_bytes().to_vec(), benc::to_bytes(value));
     }
 
     pub fn remove(&mut self, key: &str) {

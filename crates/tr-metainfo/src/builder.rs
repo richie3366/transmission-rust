@@ -79,11 +79,7 @@ fn find_files(path: &Path, name: &str, found: &mut Vec<(String, PathBuf, u64)>) 
 /// Aims for about 1024 pieces, of 16 KiB to 16 MiB each.
 #[must_use]
 pub fn default_piece_size(total_size: u64) -> u32 {
-    let exponent = if total_size > 0 {
-        (total_size as f64).log2() - 10.0
-    } else {
-        0.0
-    };
+    let exponent = if total_size > 0 { (total_size as f64).log2() - 10.0 } else { 0.0 };
     1 << exponent.clamp(14.0, 24.0).round() as u32
 }
 
@@ -104,20 +100,15 @@ impl Builder {
             Some(_) => path.to_owned(),
             None => path.canonicalize().unwrap_or_else(|_| path.to_owned()),
         };
-        let name = path
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_default();
+        let name =
+            path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
 
         let mut found = Vec::new();
         find_files(&path, &name, &mut found);
         // The exact name comes last, so names that differ only by case have a fixed order.
         found.sort_by_cached_key(|(name, _, _)| (name.to_ascii_lowercase(), name.clone()));
 
-        let mut builder = Self {
-            name,
-            ..Self::default()
-        };
+        let mut builder = Self { name, ..Self::default() };
         for (name, path, size) in found {
             builder.files.add(name, size);
             builder.sources.push(path);
@@ -204,9 +195,7 @@ impl Builder {
             top.insert("comment", self.comment.as_str());
         }
         if !self.anonymize {
-            let now = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap_or_default();
+            let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
             top.insert("created by", format!("Transmission/{}", long_version()));
             top.insert("creation date", now.as_secs());
         }

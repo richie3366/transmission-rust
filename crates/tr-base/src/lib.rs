@@ -2,8 +2,11 @@
 
 pub mod bitfield;
 pub mod block_info;
+pub mod error_text;
 pub mod file_piece_map;
 pub mod history;
+#[cfg(target_os = "macos")]
+mod legacy_encoding;
 pub mod locale;
 pub mod mime;
 mod mime_table;

@@ -31,16 +31,10 @@ impl Magnet {
     pub fn parse(link: &str) -> Result<Self, InvalidMagnet> {
         let link = strip(link);
         if let Some(info_hash) = parse_hash(link) {
-            return Ok(Self {
-                info_hash,
-                name: to_hex(&info_hash),
-                ..Self::default()
-            });
+            return Ok(Self { info_hash, name: to_hex(&info_hash), ..Self::default() });
         }
 
-        let url = Url::parse(link)
-            .filter(|url| url.scheme == "magnet")
-            .ok_or(InvalidMagnet)?;
+        let url = Url::parse(link).filter(|url| url.scheme == "magnet").ok_or(InvalidMagnet)?;
         let mut magnet = Self::default();
         let mut info_hash = None;
         for (key, value) in url.query_entries() {

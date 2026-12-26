@@ -51,10 +51,7 @@ impl KeyPair {
 
     #[must_use]
     pub fn from_private_key(private_key: [u8; PRIVATE_KEY_LEN]) -> Self {
-        Self {
-            public_key: pow(&GENERATOR, &private_key),
-            private_key,
-        }
+        Self { public_key: pow(&GENERATOR, &private_key), private_key }
     }
 
     #[must_use]
@@ -147,11 +144,7 @@ mod tests {
     #[test]
     fn rc4_test_vectors() {
         for (key, text, expected) in [
-            (
-                "Key",
-                "Plaintext",
-                &[0xBB, 0xF3, 0x16, 0xE8, 0xD9, 0x40, 0xAF, 0x0A, 0xD3][..],
-            ),
+            ("Key", "Plaintext", &[0xBB, 0xF3, 0x16, 0xE8, 0xD9, 0x40, 0xAF, 0x0A, 0xD3][..]),
             ("Wiki", "pedia", &[0x10, 0x21, 0xBF, 0x04, 0x20]),
         ] {
             let mut rc4 = Rc4::new(key.as_bytes());

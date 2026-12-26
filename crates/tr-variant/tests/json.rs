@@ -50,14 +50,8 @@ fn text_is_utf8() {
         assert_eq!(Some(expected), value.as_str());
         assert_eq!(value, parse(&to_compact(&value)).unwrap());
     }
-    assert_eq!(
-        "\"Дыскаграфія\"".as_bytes(),
-        to_compact(&"Дыскаграфія".into())
-    );
-    assert_eq!(
-        br#""\u0000\u001F\"\\/""#,
-        &to_compact(&"\0\x1F\"\\/".into())[..]
-    );
+    assert_eq!("\"Дыскаграфія\"".as_bytes(), to_compact(&"Дыскаграфія".into()));
+    assert_eq!(br#""\u0000\u001F\"\\/""#, &to_compact(&"\0\x1F\"\\/".into())[..]);
 }
 
 #[test]
@@ -68,14 +62,8 @@ fn numbers() {
         ("-9223372036854775808", Variant::Int(i64::MIN)),
         ("9223372036854775807", Variant::Int(i64::MAX)),
         ("18446744073709551615", Variant::Int(-1)),
-        (
-            "18446744073709551616",
-            Variant::Double(18_446_744_073_709_551_616.0),
-        ),
-        (
-            "-9223372036854775809",
-            Variant::Double(-9_223_372_036_854_775_809.0),
-        ),
+        ("18446744073709551616", Variant::Double(18_446_744_073_709_551_616.0)),
+        ("-9223372036854775809", Variant::Double(-9_223_372_036_854_775_809.0)),
         ("1.0", Variant::Double(1.0)),
         ("1e3", Variant::Double(1000.0)),
         ("1E+3", Variant::Double(1000.0)),
@@ -97,10 +85,7 @@ fn keys() {
 #[test]
 fn stops_after_one_value() {
     let expected = Variant::from(Map::from_iter([("json1", 1)]));
-    assert_eq!(
-        Ok((expected.clone(), 14)),
-        parse_prefix(br#"{ "json1": 1 }{ "json2": 2 }"#)
-    );
+    assert_eq!(Ok((expected.clone(), 14)), parse_prefix(br#"{ "json1": 1 }{ "json2": 2 }"#));
     assert_eq!(Ok((expected, 14)), parse_prefix(br#"{ "json1": 1 }"#));
 }
 
@@ -131,14 +116,8 @@ fn rejects_malformed_text() {
     ];
     for (input, expected_position, expected) in tests {
         match parse(input) {
-            Err(Error::Syntax {
-                position, problem, ..
-            }) => {
-                assert_eq!(
-                    (expected_position, expected),
-                    (position, problem),
-                    "{input:?}"
-                );
+            Err(Error::Syntax { position, problem, .. }) => {
+                assert_eq!((expected_position, expected), (position, problem), "{input:?}");
             }
             other => panic!("{input:?}: {other:?}"),
         }

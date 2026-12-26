@@ -16,14 +16,8 @@ fn key_exchange() {
     assert_eq!(LARGE_BASE_SECRET, to_hex(&pair.shared_secret(&[0xFF; 96])));
 
     let (a, b, c) = (KeyPair::random(), KeyPair::random(), KeyPair::random());
-    assert_eq!(
-        a.shared_secret(b.public_key()),
-        b.shared_secret(a.public_key())
-    );
-    assert_ne!(
-        a.shared_secret(b.public_key()),
-        c.shared_secret(b.public_key())
-    );
+    assert_eq!(a.shared_secret(b.public_key()), b.shared_secret(a.public_key()));
+    assert_ne!(a.shared_secret(b.public_key()), c.shared_secret(b.public_key()));
 }
 
 #[test]
@@ -63,10 +57,7 @@ fn hashes() {
     hasher.update(b"te");
     hasher.update(b"st");
     assert_eq!(expected, to_hex(&hasher.finish()));
-    assert_eq!(
-        "1f74648e50a6a6708ec54ab327a163d5536b7ced",
-        to_hex(&sha1(&[b"1", b"22", b"333"]))
-    );
+    assert_eq!("1f74648e50a6a6708ec54ab327a163d5536b7ced", to_hex(&sha1(&[b"1", b"22", b"333"])));
     assert_eq!(
         "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
         to_hex(&sha256(&[b"te", b"st"]))
@@ -128,10 +119,7 @@ fn passwords() {
             "QNY)(*#$B)!_X$B !_B#($^!)*&$%CV!#)&$C!@$(P*)",
         ),
         ("{a94a8fe5ccb19ba61c4c0873d391e987982fbbd3", "test"),
-        (
-            "{d209a21d3bc4f8fc4f8faf347e69f3def597eb170pySy4ai1ZPMjeU1",
-            "test",
-        ),
+        ("{d209a21d3bc4f8fc4f8faf347e69f3def597eb170pySy4ai1ZPMjeU1", "test"),
     ] {
         assert!(password::is_hash(hash));
         assert!(password::matches(hash, text));

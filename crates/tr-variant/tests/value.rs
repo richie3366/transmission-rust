@@ -46,17 +46,10 @@ fn converts_between_types() {
 fn integers_must_fit() {
     fn check<T: FromVariant + TryFrom<i64> + PartialEq + std::fmt::Debug>() {
         let limits = [i64::from(i8::MIN), 127, 255, -32768, 32767, 65535];
-        let wide = [
-            i64::from(i32::MIN),
-            i64::from(i32::MAX),
-            i64::from(u32::MAX),
-        ];
+        let wide = [i64::from(i32::MIN), i64::from(i32::MAX), i64::from(u32::MAX)];
         for limit in limits.into_iter().chain(wide) {
             for value in [limit - 1, limit, limit + 1] {
-                assert_eq!(
-                    T::try_from(value).ok(),
-                    T::from_variant(&Variant::Int(value))
-                );
+                assert_eq!(T::try_from(value).ok(), T::from_variant(&Variant::Int(value)));
             }
         }
     }
@@ -72,21 +65,9 @@ fn integers_must_fit() {
 #[test]
 fn merging_maps_keeps_existing_entries() {
     let tests = [
-        (
-            r#"{"tgt":456}"#,
-            r#"{"src":123}"#,
-            r#"{"src":123,"tgt":456}"#,
-        ),
-        (
-            r#"{"dup":456,"tgt":1}"#,
-            r#"{"dup":789,"src":2}"#,
-            r#"{"dup":456,"src":2,"tgt":1}"#,
-        ),
-        (
-            r#"{"dup":{"tgt":1}}"#,
-            r#"{"dup":{"src":2}}"#,
-            r#"{"dup":{"tgt":1}}"#,
-        ),
+        (r#"{"tgt":456}"#, r#"{"src":123}"#, r#"{"src":123,"tgt":456}"#),
+        (r#"{"dup":456,"tgt":1}"#, r#"{"dup":789,"src":2}"#, r#"{"dup":456,"src":2,"tgt":1}"#),
+        (r#"{"dup":{"tgt":1}}"#, r#"{"dup":{"src":2}}"#, r#"{"dup":{"tgt":1}}"#),
         (r"[0]", r#"[{"a":1},"x"]"#, r#"[{"a":1},"x"]"#),
     ];
     for (target, source, expected) in tests {
@@ -145,9 +126,8 @@ fn random_bytes_never_panic() {
     let alphabet = b"ilde0123:-[]{}\",\\u.eE+tn \xFF\0";
     for _ in 0..50_000 {
         let len = random() as usize % 64;
-        let input: Vec<u8> = (0..len)
-            .map(|_| alphabet[random() as usize % alphabet.len()])
-            .collect();
+        let input: Vec<u8> =
+            (0..len).map(|_| alphabet[random() as usize % alphabet.len()]).collect();
         if let Ok(value) = benc::parse(&input) {
             let bytes = benc::to_bytes(&value);
             assert_eq!(bytes, benc::to_bytes(&benc::parse(&bytes).unwrap()));

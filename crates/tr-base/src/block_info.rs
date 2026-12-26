@@ -78,11 +78,7 @@ impl BlockInfo {
 
     #[must_use]
     pub fn block_size(&self, block: BlockIndex) -> u32 {
-        if block.wrapping_add(1) == self.block_count {
-            self.final_block_size
-        } else {
-            BLOCK_SIZE
-        }
+        if block.wrapping_add(1) == self.block_count { self.final_block_size } else { BLOCK_SIZE }
     }
 
     #[must_use]

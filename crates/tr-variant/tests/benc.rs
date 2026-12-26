@@ -14,10 +14,7 @@ fn stops_after_one_value() {
     ];
     for (input, expected, position) in tests {
         let (value, end) = parse_prefix(input.as_bytes());
-        assert_eq!(
-            expected.map(|text| text.as_bytes().to_vec()),
-            value.map(|v| to_bytes(&v))
-        );
+        assert_eq!(expected.map(|text| text.as_bytes().to_vec()), value.map(|v| to_bytes(&v)));
         assert_eq!(position, end, "{input}");
     }
 }
@@ -93,10 +90,7 @@ fn converts_to_json() {
     let tests = [
         ("i6e", "6"),
         ("d5:helloi1e5:worldi2ee", r#"{"hello":1,"world":2}"#),
-        (
-            "d5:helloi1e5:worldi2e3:fooli1ei2ei3eee",
-            r#"{"foo":[1,2,3],"hello":1,"world":2}"#,
-        ),
+        ("d5:helloi1e5:worldi2e3:fooli1ei2ei3eee", r#"{"foo":[1,2,3],"hello":1,"world":2}"#),
         (
             "d5:helloi1e5:worldi2e3:fooli1ei2ei3ed1:ai0eeee",
             r#"{"foo":[1,2,3,{"a":0}],"hello":1,"world":2}"#,
@@ -107,10 +101,7 @@ fn converts_to_json() {
         ),
     ];
     for (input, expected) in tests {
-        assert_eq!(
-            expected.as_bytes(),
-            json::to_compact(&parse(input.as_bytes()).unwrap())
-        );
+        assert_eq!(expected.as_bytes(), json::to_compact(&parse(input.as_bytes()).unwrap()));
     }
 }
 

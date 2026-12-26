@@ -26,11 +26,7 @@ fn decode(bytes: &[u8]) -> Result<usize, usize> {
         _ => return Err(1),
     };
 
-    let trail = bytes[1..]
-        .iter()
-        .take(len - 1)
-        .take_while(|byte| is_trail(byte))
-        .count();
+    let trail = bytes[1..].iter().take(len - 1).take_while(|byte| is_trail(byte)).count();
     if 1 + trail == bytes.len() && trail < len - 1 {
         return Err(bytes.len());
     }
@@ -43,10 +39,7 @@ fn decode(bytes: &[u8]) -> Result<usize, usize> {
 /// Replaces each invalid UTF-8 sequence with one `replacement`. Text after a NUL is dropped.
 #[must_use]
 pub fn replace_invalid_utf8(bytes: &[u8], replacement: char) -> String {
-    let end = bytes
-        .iter()
-        .position(|byte| *byte == 0)
-        .unwrap_or(bytes.len());
+    let end = bytes.iter().position(|byte| *byte == 0).unwrap_or(bytes.len());
     let mut rest = &bytes[..end];
     let mut out = String::with_capacity(rest.len());
 
@@ -67,8 +60,17 @@ pub fn replace_invalid_utf8(bytes: &[u8], replacement: char) -> String {
 }
 
 /// Converts text of unknown encoding to UTF-8. Text after a NUL is dropped.
+///
+/// On macOS the system first tries to guess the encoding. Anything else becomes U+FFFD.
 #[must_use]
 pub fn to_utf8(bytes: &[u8]) -> String {
+    #[cfg(target_os = "macos")]
+    if std::str::from_utf8(bytes).is_err()
+        && let Some(mut text) = crate::legacy_encoding::guess(bytes)
+    {
+        text.truncate(text.find('\0').unwrap_or(text.len()));
+        return text;
+    }
     replace_invalid_utf8(bytes, char::REPLACEMENT_CHARACTER)
 }
 
@@ -104,6 +106,7 @@ mod tests {
     #[test]
     fn replaces_invalid_utf8() {
         assert_eq!("hello world", to_utf8(b"hello world"));
+        assert_eq!("hello", to_utf8(b"hello\0world"));
 
         // valid CP866, invalid UTF-8
         let cp866 = b"\x92\xE0\xE3\xA4\xAD\xAE \xA1\xEB\xE2\xEC \x81\xAE\xA3\xAE\xAC";
@@ -115,7 +118,7 @@ mod tests {
         assert_eq!(text, to_utf8(text.as_bytes()));
 
         // fuzzer-generated strings that crashed old versions
-        assert_eq!("\u{FFFD}", to_utf8(b"\xF4\x00\x81\x82"));
+        assert_eq!("?", replace_invalid_utf8(b"\xF4\x00\x81\x82", '?'));
         assert_eq!("?3??", replace_invalid_utf8(b"\xF4\x33\x81\x82", '?'));
 
         // one replacement for each overlong, surrogate, out-of-range or truncated sequence
@@ -123,5 +126,16 @@ mod tests {
         assert_eq!("?a", replace_invalid_utf8(b"\xED\xA0\x80a", '?'));
         assert_eq!("?a", replace_invalid_utf8(b"\xF4\x90\x80\x80a", '?'));
         assert_eq!("a?", replace_invalid_utf8(b"a\xE2\x82", '?'));
+    }
+
+    #[test]
+    fn guesses_old_encodings() {
+        // "Трудно быть Богом" in CP866
+        let cp866 = b"\x92\xE0\xE3\xA4\xAD\xAE \xA1\xEB\xE2\xEC \x81\xAE\xA3\xAE\xAC";
+        let text = to_utf8(cp866);
+        assert_eq!(text, to_utf8(text.as_bytes()), "converting twice changes nothing");
+        if cfg!(not(target_os = "macos")) {
+            assert_eq!("\u{FFFD}\u{FFFD}", &text[..6]);
+        }
     }
 }

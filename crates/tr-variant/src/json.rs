@@ -57,11 +57,7 @@ pub enum Error {
         "Couldn't parse JSON at position {position} '{context}': {problem} ({code})",
         code = *problem as u8
     )]
-    Syntax {
-        position: usize,
-        context: String,
-        problem: Problem,
-    },
+    Syntax { position: usize, context: String, problem: Problem },
 }
 
 /// Parses the value at the start of `input`. Data after it is ignored.
@@ -74,11 +70,7 @@ pub fn parse(input: &[u8]) -> Result<Variant, Error> {
 /// Like [`parse`], and also returns how many bytes of UTF-8 text were read.
 pub fn parse_prefix(input: &[u8]) -> Result<(Variant, usize), Error> {
     let (text, offset) = decode(input);
-    let mut parser = Parser {
-        input: &text,
-        position: 0,
-        depth: 0,
-    };
+    let mut parser = Parser { input: &text, position: 0, depth: 0 };
     parser.skip_spaces();
     if parser.peek() == 0 {
         return Err(Error::Empty);
@@ -97,13 +89,7 @@ fn decode(input: &[u8]) -> (Cow<'_, [u8]>, usize) {
     }
 
     fn utf32(bytes: &[u8], read: fn([u8; 4]) -> u32) -> Vec<u8> {
-        encode(
-            bytes
-                .as_chunks()
-                .0
-                .iter()
-                .map(|unit| char::from_u32(read(*unit))),
-        )
+        encode(bytes.as_chunks().0.iter().map(|unit| char::from_u32(read(*unit))))
     }
 
     /// Invalid characters become 0xFF, which the parser rejects.
@@ -171,11 +157,7 @@ impl Parser<'_> {
         let begin = self.position.min(self.input.len());
         let end = (begin + CONTEXT_LEN).min(self.input.len());
         let context = String::from_utf8_lossy(&self.input[begin..end]).into_owned();
-        Error::Syntax {
-            position: begin,
-            context,
-            problem,
-        }
+        Error::Syntax { position: begin, context, problem }
     }
 
     fn value(&mut self) -> Result<Variant, Error> {
@@ -282,8 +264,7 @@ impl Parser<'_> {
                     let rest = &self.input[self.position..];
                     let len = (2..=4)
                         .find(|len| {
-                            rest.get(..*len)
-                                .is_some_and(|ch| std::str::from_utf8(ch).is_ok())
+                            rest.get(..*len).is_some_and(|ch| std::str::from_utf8(ch).is_ok())
                         })
                         .ok_or_else(|| self.error(Problem::StringEncodingInvalid))?;
                     out.extend(&rest[..len]);
@@ -414,17 +395,11 @@ fn write_value(value: &Variant, indent: Option<usize>, out: &mut Vec<u8>) {
             write_value(item, indent, out);
         }),
         Variant::Map(map) => {
-            write_container(
-                b"{}",
-                map.sorted(),
-                indent,
-                out,
-                |(key, item), indent, out| {
-                    write_string(key.as_bytes(), out);
-                    out.extend(if indent.is_some() { &b": "[..] } else { b":" });
-                    write_value(item, indent, out);
-                },
-            );
+            write_container(b"{}", map.sorted(), indent, out, |(key, item), indent, out| {
+                write_string(key.as_bytes(), out);
+                out.extend(if indent.is_some() { &b": "[..] } else { b":" });
+                write_value(item, indent, out);
+            });
         }
     }
 }
@@ -499,11 +474,7 @@ fn write_double(value: f64, out: &mut Vec<u8>) {
     let exponent: i32 = exponent.parse().unwrap_or(0);
     let text = if (-6..21).contains(&exponent) {
         let plain = value.to_string();
-        if plain.contains('.') {
-            plain
-        } else {
-            plain + ".0"
-        }
+        if plain.contains('.') { plain } else { plain + ".0" }
     } else {
         format!("{mantissa}e{exponent}")
     };
@@ -533,11 +504,7 @@ mod tests {
             (f64::NAN, "null"),
         ];
         for (value, expected) in tests {
-            assert_eq!(
-                expected.as_bytes(),
-                to_compact(&Variant::Double(value)),
-                "{value}"
-            );
+            assert_eq!(expected.as_bytes(), to_compact(&Variant::Double(value)), "{value}");
         }
     }
 }
