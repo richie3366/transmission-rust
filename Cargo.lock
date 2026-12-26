@@ -577,7 +577,9 @@ name = "tr-interop"
 version = "4.2.0-dev"
 dependencies = [
  "tempfile",
+ "tr-base",
  "tr-crypto",
+ "tr-utp",
  "tr-variant",
 ]
 
@@ -592,6 +594,14 @@ dependencies = [
  "tr-base",
  "tr-crypto",
  "tr-variant",
+]
+
+[[package]]
+name = "tr-utp"
+version = "4.2.0-dev"
+dependencies = [
+ "tr-base",
+ "tr-crypto",
 ]
 
 [[package]]

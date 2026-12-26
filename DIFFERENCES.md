@@ -19,3 +19,8 @@ Each entry is a deliberate change in behaviour. Anything else that differs is a 
 | Error messages | Messages about invalid data end with an error number that depends on the system | They have no number. Messages from the system itself still have one |
 | `transmission-edit` | With several actions at once, an earlier change is lost if a later action changes nothing | Every change is saved |
 | `transmission-edit` | Files that cannot be saved are counted as changed, without a message | The error is shown |
+| uTP | When a peer's data is read after the receive window was full, the peer is not told and may wait up to 15 seconds | The peer is told at once |
+| uTP | If the answer to a connection request is lost, repeated requests are ignored and the connection fails | The answer is sent again |
+| uTP | Connections with ID 65535 never work | They work |
+| uTP | A peer that ignores the receive window can fill the memory | Its packets are dropped beyond twice the window |
+| uTP | A refused connection is reported as reset | It is reported as refused |

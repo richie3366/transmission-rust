@@ -16,6 +16,9 @@ allow = [
     "CC0-1.0",
     "MPL-2.0",
 ]
+# `ring` is "Apache-2.0 AND ISC". Programs that link it can therefore be
+# distributed under GPLv3 only. The source files keep both licences.
+exceptions = [{ allow = ["Apache-2.0"], crate = "ring" }]
 
 [bans]
 multiple-versions = "warn"

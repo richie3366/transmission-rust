@@ -1,0 +1,15 @@
+[package]
+name = "tr-utp"
+description = "Micro Transport Protocol (BEP 29) without I/O"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+publish.workspace = true
+
+[dependencies]
+tr-base = { version = "4.2.0-dev", path = "../tr-base" }
+tr-crypto = { version = "4.2.0-dev", path = "../tr-crypto" }
+
+[lints]
+workspace = true

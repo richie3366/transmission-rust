@@ -12,5 +12,9 @@ tempfile = "3"
 tr-crypto = { path = "../../crates/tr-crypto" }
 tr-variant = { path = "../../crates/tr-variant" }
 
+[dev-dependencies]
+tr-base = { path = "../../crates/tr-base" }
+tr-utp = { path = "../../crates/tr-utp" }
+
 [lints.rust]
 unsafe_code = "deny"
