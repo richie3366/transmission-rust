@@ -10,6 +10,8 @@
 | `tr-fs` | Atomic saves, open file pool, torrent data on disk, config lock, folders, scripts, watch folders |
 | `tr-utp` | Micro Transport Protocol: congestion control, retransmission, packet format. No I/O |
 | `tr-dht` | Distributed hash table: routing table, searches, announcements, saved state. No network I/O |
+| `tr-net` | TCP and UDP sockets, HTTP client, NAT-PMP and UPnP, local peer discovery, public addresses, blocklists |
+| `tr-tracker` | Trackers over HTTP and UDP: when to announce and scrape, tiers, retries |
 | `tr-cli` | Locale, logging and output shared by the command-line programs |
 
 The programs themselves are in `bin/`.

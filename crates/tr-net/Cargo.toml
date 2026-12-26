@@ -1,0 +1,36 @@
+[package]
+name = "tr-net"
+description = "Sockets, HTTP client, port forwarding, local discovery and blocklists"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+igd-next = { version = "0.18", default-features = false, features = ["aio_tokio"] }
+log = "0.4"
+netdev = { version = "0.48", default-features = false, features = ["gateway"] }
+reqwest = { version = "0.13", default-features = false, features = [
+    "brotli",
+    "cookies",
+    "deflate",
+    "gzip",
+    "http2",
+    "rustls-no-provider",
+    "socks",
+] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+socket2 = { version = "0.6", features = ["all"] }
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
+tr-base = { version = "4.2.0-dev", path = "../tr-base" }
+tr-crypto = { version = "4.2.0-dev", path = "../tr-crypto" }
+tr-fs = { version = "4.2.0-dev", path = "../tr-fs" }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["io-util", "test-util"] }
+
+[lints]
+workspace = true

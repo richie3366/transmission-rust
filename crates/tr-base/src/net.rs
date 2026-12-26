@@ -264,6 +264,18 @@ fn parse_v6(text: &str) -> Option<IpAddr> {
     address.parse().ok().map(IpAddr::V6)
 }
 
+/// Parses an IPv4 address. Numbers may have leading zeros, as in some blocklists. They are
+/// decimal all the same.
+fn parse_v4(text: &str) -> Option<IpAddr> {
+    let mut octets = [0; 4];
+    let mut parts = text.split('.');
+    for octet in &mut octets {
+        let part = parts.next().filter(|part| part.bytes().all(|byte| byte.is_ascii_digit()))?;
+        *octet = part.parse().ok()?;
+    }
+    parts.next().is_none().then(|| IpAddr::from(octets))
+}
+
 /// Splits `1.2.3.4`, `1.2.3.4:80`, `::1`, `[::1]` or `[::1]:80` into an address and a port.
 fn parse_parts(text: &str) -> Option<(IpAddr, u16)> {
     let (address, port): (IpAddr, _) = if let Some(rest) = text.strip_prefix('[') {
@@ -272,8 +284,8 @@ fn parse_parts(text: &str) -> Option<(IpAddr, u16)> {
     } else {
         match text.split_once(':') {
             Some((_, rest)) if rest.contains(':') => (parse_v6(text)?, None),
-            Some((address, port)) => (IpAddr::V4(address.parse().ok()?), Some(port)),
-            None => (IpAddr::V4(text.parse().ok()?), None),
+            Some((address, port)) => (parse_v4(address)?, Some(port)),
+            None => (parse_v4(text)?, None),
         }
     };
 

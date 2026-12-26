@@ -1,0 +1,23 @@
+[package]
+name = "tr-tracker"
+description = "Announces torrents to trackers and scrapes their statistics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+log = "0.4"
+tokio = { version = "1", features = ["macros"] }
+tr-base = { version = "4.2.0-dev", path = "../tr-base" }
+tr-crypto = { version = "4.2.0-dev", path = "../tr-crypto" }
+tr-metainfo = { version = "4.2.0-dev", path = "../tr-metainfo" }
+tr-net = { version = "4.2.0-dev", path = "../tr-net" }
+tr-variant = { version = "4.2.0-dev", path = "../tr-variant" }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["io-util", "net", "rt"] }
+
+[lints]
+workspace = true

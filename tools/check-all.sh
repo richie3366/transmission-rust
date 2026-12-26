@@ -1,6 +1,7 @@
 #!/bin/sh
 # Runs the checks for all platforms at the same time. Each one has its own build folder.
 # Shows the output of those that fail.
+# Usage: tools/check-all.sh [macos|linux|windows]...
 set -u
 cd "$(dirname "$0")/.."
 logs=$(mktemp -d)
@@ -24,12 +25,18 @@ macos() {
 }
 
 windows() {
-    CARGO_TARGET_DIR=target/win cargo clippy --quiet --target x86_64-pc-windows-msvc \
-        --workspace --lib --bins -- -D warnings
+    # The MinGW target needs no files from Microsoft. The released programs use MSVC.
+    CARGO_TARGET_DIR=target/win cargo clippy --quiet --target x86_64-pc-windows-gnu \
+        --workspace --all-targets -- -D warnings
 }
 
-run macos macos &
-run linux tools/linux/run.sh cargo nextest run --workspace --status-level fail &
-run windows windows &
+linux() {
+    tools/linux/run.sh cargo nextest run --workspace --status-level fail
+}
+
+[ $# -gt 0 ] || set -- macos linux windows
+for name in "$@"; do
+    run "$name" "$name" &
+done
 wait
 [ ! -e "$logs/failed" ]

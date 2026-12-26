@@ -1,3 +1,13 @@
+[graph]
+targets = [
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-unknown-linux-gnu",
+    "aarch64-pc-windows-msvc",
+    "x86_64-pc-windows-msvc",
+]
+
 [licenses]
 unused-allowed-license = "allow"
 # Ported files are GPL-2.0-only OR GPL-3.0-only, so every dependency must be
@@ -16,9 +26,12 @@ allow = [
     "CC0-1.0",
     "MPL-2.0",
 ]
-# `ring` is "Apache-2.0 AND ISC". Programs that link it can therefore be
+# These are only part of programs with an HTTP client, which can therefore be
 # distributed under GPLv3 only. The source files keep both licences.
-exceptions = [{ allow = ["Apache-2.0"], crate = "ring" }]
+exceptions = [
+    { allow = ["Apache-2.0"], crate = "ring" },
+    { allow = ["Apache-2.0"], crate = "sync_wrapper" },
+]
 
 [bans]
 multiple-versions = "warn"

@@ -3,7 +3,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::channel;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(unix)]
+use std::time::Instant;
 
 use tr_fs::platform::Platform;
 use tr_fs::subprocess::spawn;
@@ -68,6 +70,7 @@ fn web_dir() {
 }
 
 /// Waits for `test` to be true.
+#[cfg(unix)]
 fn wait_for(test: impl Fn() -> bool) {
     let deadline = Instant::now() + Duration::from_secs(20);
     while !test() {

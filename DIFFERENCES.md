@@ -27,3 +27,15 @@ Each entry is a deliberate change in behaviour. Anything else that differs is a 
 | DHT | Fields are found by searching a message for text, so data such as a hash can be mistaken for a field | Messages are parsed |
 | DHT | Host names of the first nodes are looked up while everything else waits | They are looked up in the background, and saved nodes are contacted meanwhile |
 | DHT | Without IPv6, the public bootstrap servers are always contacted, even when IPv4 works well | Only address families that are in use count |
+| Blocklists | `1.2.3.4/32` blocks an address that depends on the processor | It blocks `1.2.3.4` |
+| Blocklists | `.bin` files contain leftovers from memory in their unused bytes | Unused bytes are zero |
+| Port forwarding | When a router refuses to forward a port, it is asked again three times a second | It is asked again after a minute |
+| Local peer discovery | A torrent is announced again only after 240 seconds, even if nothing could be sent | It is announced again as soon as sending works |
+| HTTP | `TR_CURL_PROXY_SSL_NO_VERIFY` turns off certificate checks for proxies | It has no effect. `TR_CURL_SSL_NO_VERIFY` covers proxies too |
+| HTTP | Scrapes and announces use small socket buffers | They use the system's default |
+| HTTP | Certificates are checked by curl with the certificates it was built for | They are checked with those of the system, or `CURL_CA_BUNDLE` |
+| Trackers | After the tracker list of a torrent is edited, trackers that stay are not contacted again until the torrent is restarted | They go on as before |
+| Trackers | If the host of a UDP tracker cannot be found, it is not tried again for an hour | It is tried again after a minute, and the error shows at once |
+| Trackers | If a UDP tracker does not answer over IPv6, its answers over IPv4 are lost too | Both are independent |
+| Trackers | A torrent that its tracker no longer knows shows as queued for an announcement forever | It shows as inactive |
+| `transmission-show` | `--scrape` always prints `error parsing scrape response` | It prints the number of peers |

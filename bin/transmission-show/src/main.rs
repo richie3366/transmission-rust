@@ -11,6 +11,9 @@ use tr_base::values::{Memory, Storage};
 use tr_cli::{Program, err, out};
 use tr_getopt::{Arg, Opt, Parsed, Parser};
 use tr_metainfo::Metainfo;
+use tr_metainfo::url::http_status_text;
+use tr_net::web;
+use tr_tracker::{SCRAPE_TIMEOUT, ScrapeRequest, ScrapeResponse, http};
 
 const fn flag(
     id: char,
@@ -189,6 +192,41 @@ fn show_files(out: &mut String, metainfo: &Metainfo, options: &Options) {
     }
 }
 
+/// Asks each tracker for the number of peers.
+fn scrape(metainfo: &Metainfo) -> ExitCode {
+    let runtime = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            err!("ERROR: {}\n", describe(&error));
+            return ExitCode::FAILURE;
+        }
+    };
+    let client = web::Client::new(web::Options::default());
+    for scrape_url in metainfo.trackers.iter().filter_map(|tracker| tracker.scrape.clone()) {
+        let request = ScrapeRequest { scrape_url, info_hashes: vec![metainfo.info_hash] };
+        let url = http::scrape_url(&request);
+        out!("{url} ... ");
+        let page = web::Request { timeout: SCRAPE_TIMEOUT, ..web::Request::new(url) };
+        let page = runtime.block_on(client.fetch(page));
+        if page.status != 200 {
+            let text = http_status_text(page.status);
+            out!("error: unexpected response {} '{text}'\n", page.status);
+            continue;
+        }
+        let mut response = ScrapeResponse::new(&request);
+        http::parse_scrape(&page.body, &mut response);
+        match response.rows.first() {
+            Some(row) if row.seeders.is_some() || row.leechers.is_some() => {
+                let (seeders, leechers) = (row.seeders.unwrap_or(-1), row.leechers.unwrap_or(-1));
+                out!("{seeders} seeders, {leechers} leechers\n");
+            }
+            _ => out!("no match\n"),
+        }
+    }
+    out!("\n");
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
     let args = PROGRAM.start();
     let options = parse_options(&args);
@@ -226,8 +264,7 @@ fn main() -> ExitCode {
     }
     if options.scrape && !options.show_magnet {
         out!("{out}");
-        err!("ERROR: scraping is not supported yet\n");
-        return ExitCode::FAILURE;
+        return scrape(&metainfo);
     }
     out!("{out}\n");
     ExitCode::SUCCESS

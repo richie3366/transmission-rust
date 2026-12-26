@@ -9,10 +9,16 @@ publish.workspace = true
 
 [dependencies]
 jiff = "0.2"
+tokio = { version = "1", features = ["rt"] }
 tr-base = { path = "../../crates/tr-base" }
 tr-cli = { path = "../../crates/tr-cli" }
 tr-getopt = { path = "../../crates/tr-getopt" }
 tr-metainfo = { path = "../../crates/tr-metainfo" }
+tr-net = { path = "../../crates/tr-net" }
+tr-tracker = { path = "../../crates/tr-tracker" }
+
+[dev-dependencies]
+tempfile = "3"
 
 [lints]
 workspace = true

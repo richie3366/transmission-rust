@@ -11,7 +11,8 @@ Rust port of Transmission. `REFERENCE.md` names the C++ commit that defines corr
 - `unsafe` is denied by default. A crate that needs it opts in and explains each block.
 - Input from the network or from files must never cause a panic.
 - Do not add dependencies licensed only under Apache-2.0. `cargo deny check` enforces this.
-  `ring` is the one exception, so compiled programs that use TLS are GPLv3 only.
+  `ring` and `sync_wrapper` are the exceptions. Only programs with an HTTP client contain them,
+  and those are GPLv3 only.
 
 ## Checks
 
@@ -20,6 +21,7 @@ Before a commit, on macOS:
     tools/check-all.sh
 
 It needs Docker for the Linux tests, and the C++ build (see `REFERENCE.md`) for the live ones.
+The Windows check needs MinGW (`brew install mingw-w64`) and only compiles.
 
 ## Comparing with the C++ version
 

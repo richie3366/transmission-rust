@@ -137,3 +137,12 @@ fn is_valid_for_peers() {
         }
     }
 }
+
+#[test]
+fn ipv4_numbers_may_have_leading_zeros() {
+    let parse = |text| tr_base::net::parse_address(text).map(|address| address.to_string());
+    assert_eq!(parse("001.020.003.000").as_deref(), Some("1.20.3.0"));
+    for text in ["1.2.3", "1.2.3.4.5", "1.2.3.256", "1.2.3.", "1.2.3.+4", "1.2.3.4a"] {
+        assert_eq!(parse(text), None, "{text}");
+    }
+}
