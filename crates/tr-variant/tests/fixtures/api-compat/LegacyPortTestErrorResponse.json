@@ -1,0 +1,7 @@
+{
+    "arguments": {
+        "ip_protocol": "ipv6"
+    },
+    "result": "Couldn't test port: No Response (0)",
+    "tag": 9
+}

@@ -1,0 +1,14 @@
+{
+    "error": {
+        "code": 8,
+        "data": {
+            "error_string": "Couldn't test port: No Response (0)",
+            "result": {
+                "ip_protocol": "ipv6"
+            }
+        },
+        "message": "HTTP error from backend service"
+    },
+    "id": 9,
+    "jsonrpc": "2.0"
+}

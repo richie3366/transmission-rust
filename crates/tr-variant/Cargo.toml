@@ -1,0 +1,15 @@
+[package]
+name = "tr-variant"
+description = "Dynamic values, bencoding, JSON and key-style conversion"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror = "2"
+tr-base = { path = "../tr-base" }
+
+[lints]
+workspace = true

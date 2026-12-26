@@ -1,0 +1,25 @@
+{
+    "id": 6,
+    "jsonrpc": "2.0",
+    "result": {
+        "torrents": [
+            {
+                "wanted": [
+                    false,
+                    true,
+                    true,
+                    false
+                ]
+            },
+            {
+                "wanted": [
+                    true,
+                    false,
+                    true,
+                    false,
+                    true
+                ]
+            }
+        ]
+    }
+}

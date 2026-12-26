@@ -1,0 +1,9 @@
+{
+    "id": 41414,
+    "jsonrpc": "2.0",
+    "result": {
+        "path": "/this/path/does/not/exist",
+        "size_bytes": -1,
+        "total_size": -1
+    }
+}

@@ -1,0 +1,7 @@
+{
+    "arguments": {
+        "path": "/this/path/does/not/exist"
+    },
+    "method": "free-space",
+    "tag": 41414
+}

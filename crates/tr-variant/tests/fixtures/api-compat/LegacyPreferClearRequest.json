@@ -1,0 +1,7 @@
+{
+    "arguments": {
+        "encryption": "tolerated"
+    },
+    "method": "session-set",
+    "tag": 6
+}

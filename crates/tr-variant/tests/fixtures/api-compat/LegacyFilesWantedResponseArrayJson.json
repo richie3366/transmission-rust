@@ -1,0 +1,34 @@
+{
+    "arguments": {
+        "torrents": [
+            [
+                "comment",
+                "wanted",
+                "id"
+            ],
+            [
+                "id 1",
+                [
+                    0,
+                    1,
+                    1,
+                    0
+                ],
+                1
+            ],
+            [
+                "id 2",
+                [
+                    1,
+                    0,
+                    1,
+                    0,
+                    1
+                ],
+                2
+            ]
+        ]
+    },
+    "result": "success",
+    "tag": 6
+}

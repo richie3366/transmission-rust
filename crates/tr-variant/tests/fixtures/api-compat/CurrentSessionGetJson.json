@@ -1,0 +1,5 @@
+{
+    "id": 0,
+    "jsonrpc": "2.0",
+    "method": "session_get"
+}

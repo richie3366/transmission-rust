@@ -1,0 +1,38 @@
+{
+    "arguments": {
+        "fields": [
+            "downloadDir",
+            "downloadedEver",
+            "editDate",
+            "error",
+            "errorString",
+            "eta",
+            "haveUnchecked",
+            "haveValid",
+            "id",
+            "isFinished",
+            "leftUntilDone",
+            "manualAnnounceTime",
+            "metadataPercentComplete",
+            "name",
+            "peersConnected",
+            "peersGettingFromUs",
+            "peersSendingToUs",
+            "percentDone",
+            "queuePosition",
+            "rateDownload",
+            "rateUpload",
+            "recheckProgress",
+            "seedRatioLimit",
+            "seedRatioMode",
+            "sizeWhenDone",
+            "status",
+            "uploadRatio",
+            "uploadedEver",
+            "webseedsSendingToUs"
+        ],
+        "ids": "recently-active"
+    },
+    "method": "torrent-get",
+    "tag": 6
+}

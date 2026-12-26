@@ -1,0 +1,34 @@
+{
+    "id": 6,
+    "jsonrpc": "2.0",
+    "result": {
+        "torrents": [
+            [
+                "comment",
+                "wanted",
+                "id"
+            ],
+            [
+                "id 1",
+                [
+                    false,
+                    true,
+                    true,
+                    false
+                ],
+                1
+            ],
+            [
+                "id 2",
+                [
+                    true,
+                    false,
+                    true,
+                    false,
+                    true
+                ],
+                2
+            ]
+        ]
+    }
+}

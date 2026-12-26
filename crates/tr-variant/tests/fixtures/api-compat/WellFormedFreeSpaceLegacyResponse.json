@@ -1,0 +1,9 @@
+{
+    "arguments": {
+        "path": "/this/path/does/not/exist",
+        "size-bytes": -1,
+        "total_size": -1
+    },
+    "result": "success",
+    "tag": 41414
+}
