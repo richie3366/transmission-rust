@@ -2,7 +2,7 @@
 
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use tempfile::TempDir;
@@ -14,11 +14,16 @@ use tr_variant::{Map, Variant, json};
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 
+/// All servers of a process share one session ID, which ends with the first of them. So only one
+/// test runs at a time.
+static ONLY_ONE: Mutex<()> = Mutex::new(());
+
 struct Program {
     session: SessionHandle,
     server: RpcServer,
     folder: TempDir,
     port: u16,
+    _guard: MutexGuard<'static, ()>,
 }
 
 fn free_port() -> u16 {
@@ -27,6 +32,8 @@ fn free_port() -> u16 {
 }
 
 fn start(hook: Hook, change: impl FnOnce(&mut Map, &TempDir)) -> Program {
+    // A failed test must not make the others fail.
+    let guard = ONLY_ONE.lock().unwrap_or_else(PoisonError::into_inner);
     let folder = tempfile::tempdir().expect("a temporary folder");
     let port = free_port();
     let mut settings = Map::new();
@@ -45,7 +52,7 @@ fn start(hook: Hook, change: impl FnOnce(&mut Map, &TempDir)) -> Program {
     settings.merge(load_map(folder.path(), Map::new()));
     let session = SessionHandle::start(folder.path().to_owned(), settings).expect("started");
     let server = RpcServer::start(&session, hook);
-    Program { session, server, folder, port }
+    Program { session, server, folder, port, _guard: guard }
 }
 
 fn exchange(stream: &mut (impl Read + Write), headers: &str, body: &str) -> (String, Vec<u8>) {
