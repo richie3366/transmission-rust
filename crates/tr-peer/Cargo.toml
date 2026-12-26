@@ -11,6 +11,7 @@ publish.workspace = true
 thiserror = "2"
 tr-base = { version = "4.2.0-dev", path = "../tr-base" }
 tr-crypto = { version = "4.2.0-dev", path = "../tr-crypto" }
+tr-variant = { version = "4.2.0-dev", path = "../tr-variant" }
 
 [lints]
 workspace = true
