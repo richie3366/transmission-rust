@@ -1,0 +1,5 @@
+$ transmission-cli -V x
+exit code: 0
+--- stdout
+transmission-cli 4.2.0-dev (hidden)
+

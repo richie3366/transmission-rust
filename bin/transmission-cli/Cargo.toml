@@ -1,0 +1,23 @@
+[package]
+name = "transmission-cli"
+description = "Downloads a single torrent in the terminal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+tokio = { version = "1", features = ["macros", "rt", "signal", "time"] }
+tr-base = { path = "../../crates/tr-base" }
+tr-cli = { path = "../../crates/tr-cli" }
+tr-core = { path = "../../crates/tr-core" }
+tr-fs = { path = "../../crates/tr-fs" }
+tr-getopt = { path = "../../crates/tr-getopt" }
+tr-metainfo = { path = "../../crates/tr-metainfo" }
+tr-net = { path = "../../crates/tr-net" }
+tr-rpc = { path = "../../crates/tr-rpc" }
+tr-variant = { path = "../../crates/tr-variant" }
+
+[lints]
+workspace = true

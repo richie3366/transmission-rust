@@ -2050,6 +2050,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 
 [[package]]
+name = "transmission-cli"
+version = "4.2.0-dev"
+dependencies = [
+ "tokio",
+ "tr-base",
+ "tr-cli",
+ "tr-core",
+ "tr-fs",
+ "tr-getopt",
+ "tr-metainfo",
+ "tr-net",
+ "tr-rpc",
+ "tr-variant",
+]
+
+[[package]]
 name = "transmission-create"
 version = "4.2.0-dev"
 dependencies = [

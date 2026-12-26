@@ -25,7 +25,8 @@ pub fn cpp_program(name: &str) -> PathBuf {
     root().join("build/cpp").join(folder).join(name)
 }
 
-const PROGRAMS: [&str; 5] = [
+const PROGRAMS: [&str; 6] = [
+    "transmission-cli",
     "transmission-create",
     "transmission-daemon",
     "transmission-edit",

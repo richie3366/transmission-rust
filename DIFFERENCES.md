@@ -76,3 +76,7 @@ Each entry is a deliberate change in behaviour. Anything else that differs is a 
 | `transmission-remote` | `--debug` prints what `curl` does | It prints requests and answers |
 | `transmission-remote` | Empty files are 0% or `nan`% complete | They are 100% complete |
 | RPC | A torrent stops up to a second after `torrent_stop`. If it is verified before that, it starts again | It stops at once and stays stopped |
+| `transmission-cli` | A limit or port that is not a number becomes 0, so nothing is downloaded | An error is reported |
+| `transmission-cli` | The error of a torrent is printed five times a second | It is printed when it changes |
+| `transmission-cli` | If an option lacks its value, it ends without a word | An error is reported |
+| `transmission-cli` | SIGTERM ends it at once, so nothing is saved | It is handled like SIGINT |

@@ -17,7 +17,7 @@ use tr_base::types::{
 use tr_base::values::{Scale, Speed};
 use tr_crypto::encoding::{to_base64, to_hex};
 use tr_crypto::hash::sha1;
-use tr_interop::daemon::{Daemon, RESUME_FOLDER, free_port};
+use tr_interop::daemon::{Daemon, free_port, write_resume_file};
 use tr_metainfo::builder::{Builder, Progress};
 use tr_metainfo::metainfo::Metainfo;
 use tr_net::sockets::{self, PeerSocketOptions};
@@ -30,7 +30,7 @@ use tr_peer::manager::{PULSE_MS, PeerManager, Session, Settings};
 use tr_peer::messages::BlockRequest;
 use tr_peer::swarm::{CheckedPiece, Host, Swarm, Traffic};
 use tr_peer::webseed::FilePosition;
-use tr_variant::{Map, Variant, benc};
+use tr_variant::{Map, Variant};
 
 use EncryptionMode::{ClearPreferred, EncryptionPreferred, EncryptionRequired};
 
@@ -384,18 +384,9 @@ impl Program {
     }
 }
 
-/// Makes the daemon connect to us for this torrent. It accepts loopback addresses only from here.
-fn write_resume_file(folder: &Path, sample: &Sample, port: u16) {
-    let mut address = Vec::new();
-    SocketAddress::new(LOCALHOST, port).write_compact(&mut address);
-    let mut peer = Map::new();
-    peer.insert("flags", Variant::Int(0));
-    peer.insert("socket_address", &address[..]);
-    let mut resume = Map::new();
-    resume.insert("peers2", Variant::List(vec![peer.into()]));
-    let name = format!("{}.resume", to_hex(&sample.meta.info_hash));
-    let path = folder.join("config").join(RESUME_FOLDER).join(name);
-    fs::write(path, benc::to_bytes(&resume.into())).expect("written");
+/// Makes the daemon connect to us for this torrent.
+fn introduce_us(folder: &Path, sample: &Sample, port: u16) {
+    write_resume_file(&folder.join("config"), &to_hex(&sample.meta.info_hash), port);
 }
 
 fn add_to_daemon(daemon: &Daemon, sample: &Sample) {
@@ -439,7 +430,7 @@ async fn exchange(daemon_mode: EncryptionMode, transport: PreferredTransport) {
             fs::write(path, &setup.down.contents).expect("written");
             for (sample, we_begin) in [&setup.down, &setup.up].into_iter().zip(setup.we_begin) {
                 if !we_begin {
-                    write_resume_file(folder.path(), sample, setup.port);
+                    introduce_us(folder.path(), sample, setup.port);
                 }
             }
         }
@@ -507,7 +498,7 @@ async fn descriptions_are_exchanged() {
     let daemon = Daemon::start(|_, folder| {
         let path = folder.path().join("downloads").join(down.name());
         fs::write(path, &down.contents).expect("written");
-        write_resume_file(folder.path(), &up, port);
+        introduce_us(folder.path(), &up, port);
     });
     let mut program = Program::new(port, EncryptionPreferred, PreferredTransport::Tcp);
     program.session.settings.allows_utp = true;

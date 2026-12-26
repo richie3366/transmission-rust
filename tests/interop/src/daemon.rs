@@ -10,7 +10,7 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use tempfile::TempDir;
-use tr_variant::{Map, Variant, json};
+use tr_variant::{Map, Variant, benc, json};
 
 use crate::{cpp_program, root};
 
@@ -233,6 +233,26 @@ impl Daemon {
 
 /// The folder for saved states within the configuration folder.
 pub const RESUME_FOLDER: &str = if cfg!(target_os = "linux") { "resume" } else { "Resume" };
+
+/// Makes a program connect to a local port for a torrent, by adding a peer to the saved state.
+/// Addresses of this computer are only accepted from there.
+///
+/// # Panics
+///
+/// If the file cannot be written.
+pub fn write_resume_file(config_dir: &Path, info_hash: &str, port: u16) {
+    let mut address = Ipv4Addr::LOCALHOST.octets().to_vec();
+    address.extend(port.to_be_bytes());
+    let mut peer = Map::new();
+    peer.insert("flags", 0);
+    peer.insert("socket_address", &address[..]);
+    let mut resume = Map::new();
+    resume.insert("peers2", Variant::List(vec![peer.into()]));
+    let folder = config_dir.join(RESUME_FOLDER);
+    fs::create_dir_all(&folder).expect("a folder");
+    let contents = benc::to_bytes(&resume.into());
+    fs::write(folder.join(format!("{info_hash}.resume")), contents).expect("written");
+}
 
 impl Drop for Daemon {
     fn drop(&mut self) {

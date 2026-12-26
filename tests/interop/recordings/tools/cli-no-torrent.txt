@@ -1,0 +1,8 @@
+$ transmission-cli -g . -v
+exit code: 1
+--- stdout
+transmission-cli 4.2.0-dev (hidden)
+
+--- stderr
+No torrent specified!
+

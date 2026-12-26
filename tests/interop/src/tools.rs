@@ -53,6 +53,10 @@ const fn daemon(name: &'static str, args: &'static [&'static str]) -> Case {
     case(name, "transmission-daemon", args, &["daemon/settings.json"])
 }
 
+const fn cli(name: &'static str, args: &'static [&'static str]) -> Case {
+    case(name, "transmission-cli", args, &[])
+}
+
 const fn remote(name: &'static str, args: &'static [&'static str]) -> Case {
     case(name, "transmission-remote", args, &[])
 }
@@ -294,6 +298,11 @@ pub const CASES: &[Case] = &[
     ),
     daemon("daemon-old-log-levels", &["-g", ".", "-d", "--log-debug", "--log-info", "--log-error"]),
     daemon("daemon-bad-log-file", &["-g", ".", "-d", "-e", "missing/log"]),
+    cli("cli-help", &["-h"]),
+    cli("cli-version", &["-V", "x"]),
+    cli("cli-no-arguments", &[]),
+    cli("cli-no-torrent", &["-g", ".", "-v"]),
+    cli("cli-missing-argument", &["x", "-g"]),
     remote("remote-help", &["-h"]),
     remote("remote-version", &["-l", "-V"]),
     remote("remote-no-arguments", &[]),
