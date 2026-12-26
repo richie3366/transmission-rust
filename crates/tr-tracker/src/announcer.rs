@@ -67,6 +67,13 @@ pub struct AnnounceTicket {
     is_running: bool,
 }
 
+impl AnnounceTicket {
+    #[must_use]
+    pub fn torrent(self) -> TorrentId {
+        self.torrent
+    }
+}
+
 /// A request that must be sent now.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Outgoing {

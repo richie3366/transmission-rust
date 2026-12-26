@@ -146,7 +146,7 @@ impl FilePriorities {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct FilesWanted {
     wanted: Bitfield,
 }

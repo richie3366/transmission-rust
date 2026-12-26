@@ -54,3 +54,7 @@ Each entry is a deliberate change in behaviour. Anything else that differs is a 
 | Settings | Only some combinations of weekdays for the alternative speed limits survive a restart, such as all days or the weekend | All of them do |
 | Bandwidth groups | A group with the name of a setting, such as `peer-port`, comes back with another name | It keeps its name |
 | Verifying | Cancelling can take until the end of a rest, which is 100 ms by default | It ends at once |
+| Verifying | The times of the files are not saved, so every piece is checked once more after a restart before it is uploaded | They are saved |
+| Downloading | A completed file is remembered with the time on the clock. If that is a second off, its pieces are checked again after a restart | The time of the file itself is used |
+| Web seeds | If the speed limit is lower than the size of one received part, the download never goes on | It goes on, and waits longer afterwards |
+| Settings | After uTP is turned on or off, the DHT keeps using sockets that are closed | It gets the new ones |

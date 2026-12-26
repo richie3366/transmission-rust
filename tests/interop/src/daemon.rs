@@ -18,7 +18,8 @@ const START_TIMEOUT: Duration = Duration::from_secs(20);
 
 pub struct Daemon {
     child: Child,
-    folder: TempDir,
+    /// `None` after [`Self::stop`].
+    folder: Option<TempDir>,
     pub peer_port: u16,
     pub rpc_port: u16,
 }
@@ -66,13 +67,27 @@ impl Daemon {
     /// If it does not start, most likely because the C++ version was not built.
     #[must_use]
     pub fn start(prepare: impl FnOnce(&mut Map, &TempDir)) -> Self {
-        let folder = tempfile::tempdir().expect("a temporary folder");
+        Self::start_in(tempfile::tempdir().expect("a temporary folder"), prepare)
+    }
+
+    /// Like [`Self::start`], in a folder that was in use before.
+    ///
+    /// # Panics
+    ///
+    /// If it does not start.
+    #[must_use]
+    pub fn start_in(folder: TempDir, prepare: impl FnOnce(&mut Map, &TempDir)) -> Self {
         let (peer_port, rpc_port) = (free_port(), free_port());
         let config = folder.path().join("config");
         fs::create_dir_all(config.join(RESUME_FOLDER)).expect("a folder");
         fs::create_dir_all(folder.path().join("downloads")).expect("a folder");
         let mut map = settings(peer_port, rpc_port);
         prepare(&mut map, &folder);
+        if let Some(Variant::Map(old)) =
+            fs::read(config.join("settings.json")).ok().and_then(|text| json::parse(&text).ok())
+        {
+            map.merge(old);
+        }
         fs::write(config.join("settings.json"), json::to_pretty(&map.into())).expect("settings");
         let child = Command::new(root().join("build/cpp/daemon/transmission-daemon"))
             .args(["--foreground", "--log-level=trace", "--config-dir"])
@@ -88,7 +103,7 @@ impl Daemon {
             .stderr(Stdio::null())
             .spawn()
             .expect("the C++ daemon");
-        let daemon = Self { child, folder, peer_port, rpc_port };
+        let daemon = Self { child, folder: Some(folder), peer_port, rpc_port };
         let start = Instant::now();
         while TcpStream::connect((Ipv4Addr::LOCALHOST, rpc_port)).is_err() {
             assert!(start.elapsed() < START_TIMEOUT, "no RPC server\n{}", daemon.log());
@@ -97,15 +112,41 @@ impl Daemon {
         daemon
     }
 
+    /// The folder with everything that belongs to this daemon.
+    ///
+    /// # Panics
+    ///
+    /// If the daemon was stopped.
+    #[must_use]
+    pub fn folder(&self) -> &std::path::Path {
+        self.folder.as_ref().expect("not stopped").path()
+    }
+
     #[must_use]
     pub fn downloads(&self) -> PathBuf {
-        self.folder.path().join("downloads")
+        self.folder().join("downloads")
+    }
+
+    /// Lets the daemon save everything and end. Returns its folder.
+    ///
+    /// # Panics
+    ///
+    /// If it does not end.
+    #[must_use]
+    pub fn stop(mut self) -> TempDir {
+        let _ = self.rpc("session-close", Map::new());
+        let start = Instant::now();
+        while !matches!(self.child.try_wait(), Ok(Some(_))) {
+            assert!(start.elapsed() < START_TIMEOUT, "it goes on\n{}", self.log());
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        self.folder.take().expect("not stopped")
     }
 
     /// The end of the log, for error messages.
     #[must_use]
     pub fn log(&self) -> String {
-        let log = fs::read(self.folder.path().join("log")).unwrap_or_default();
+        let log = fs::read(self.folder().join("log")).unwrap_or_default();
         let log = String::from_utf8_lossy(&log);
         let lines: Vec<_> = log.lines().collect();
         lines[lines.len().saturating_sub(100)..].join("\n")

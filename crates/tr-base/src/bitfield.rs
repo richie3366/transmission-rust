@@ -149,7 +149,10 @@ impl Bitfield {
     #[must_use]
     pub fn to_bytes(&self) -> Vec<u8> {
         if !self.flags.is_empty() {
-            self.flags.clone()
+            let mut bytes = self.flags.clone();
+            // Only the part up to the last flag that was set is stored.
+            bytes.resize(bytes.len().max(self.len.div_ceil(8)), 0);
+            bytes
         } else if self.has_all() {
             all_true(self.len)
         } else {

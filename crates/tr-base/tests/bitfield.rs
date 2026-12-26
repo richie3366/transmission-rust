@@ -232,3 +232,11 @@ fn intersects() {
         assert_eq!(expected, b.intersects(&a));
     }
 }
+
+#[test]
+fn bytes_have_the_full_length() {
+    let mut bitfield = Bitfield::new(100);
+    bitfield.set(3);
+    assert_eq!(bitfield.to_bytes().len(), 13);
+    assert_eq!(bitfield.to_bytes()[..2], [0x10, 0]);
+}

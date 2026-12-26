@@ -132,6 +132,14 @@ fn program_folder() -> Option<PathBuf> {
     std::env::current_exe().ok()?.parent().map(Path::to_owned)
 }
 
+/// Sets which permissions new files do not get. Windows has nothing like this.
+pub fn set_umask(mask: u32) {
+    #[cfg(unix)]
+    crate::sys::set_umask(mask);
+    #[cfg(windows)]
+    let _ = mask;
+}
+
 /// Where running sessions leave a file that names their RPC session.
 #[must_use]
 pub fn session_id_dir() -> PathBuf {

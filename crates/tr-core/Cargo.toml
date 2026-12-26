@@ -11,10 +11,16 @@ publish.workspace = true
 jiff = "0.2"
 log = "0.4"
 thiserror = "2"
+tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
 tr-base = { version = "4.2.0-dev", path = "../tr-base" }
 tr-crypto = { version = "4.2.0-dev", path = "../tr-crypto" }
+tr-dht = { version = "4.2.0-dev", path = "../tr-dht" }
 tr-fs = { version = "4.2.0-dev", path = "../tr-fs" }
 tr-metainfo = { version = "4.2.0-dev", path = "../tr-metainfo" }
+tr-net = { version = "4.2.0-dev", path = "../tr-net" }
+tr-peer = { version = "4.2.0-dev", path = "../tr-peer" }
+tr-tracker = { version = "4.2.0-dev", path = "../tr-tracker" }
+tr-utp = { version = "4.2.0-dev", path = "../tr-utp" }
 tr-variant = { version = "4.2.0-dev", path = "../tr-variant" }
 
 [dev-dependencies]

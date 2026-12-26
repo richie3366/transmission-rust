@@ -13,9 +13,11 @@ tr-crypto = { path = "../../crates/tr-crypto" }
 tr-variant = { path = "../../crates/tr-variant" }
 
 [dev-dependencies]
-tokio = { version = "1", features = ["macros", "net", "rt", "time"] }
+tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
 tr-base = { path = "../../crates/tr-base" }
+tr-core = { path = "../../crates/tr-core" }
 tr-dht = { path = "../../crates/tr-dht" }
+tr-fs = { path = "../../crates/tr-fs" }
 tr-metainfo = { path = "../../crates/tr-metainfo" }
 tr-net = { path = "../../crates/tr-net" }
 tr-peer = { path = "../../crates/tr-peer" }

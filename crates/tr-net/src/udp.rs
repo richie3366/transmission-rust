@@ -79,6 +79,12 @@ impl UdpSockets {
         Self { sockets, has_route: [true; 2] }
     }
 
+    /// Without any socket. Everything that is sent is lost.
+    #[must_use]
+    pub fn closed() -> Self {
+        Self { sockets: [None, None], has_route: [false; 2] }
+    }
+
     #[must_use]
     pub fn has(&self, family: AddressFamily) -> bool {
         self.sockets[family as usize].is_some()

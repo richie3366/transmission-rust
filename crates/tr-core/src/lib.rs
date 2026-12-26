@@ -3,9 +3,14 @@
 pub mod alt_speeds;
 pub mod completion;
 pub mod groups;
+pub mod handle;
 pub mod queue;
+pub mod resume;
+pub mod session;
 pub mod settings;
+pub mod shared;
 pub mod stats;
+pub mod torrent;
 pub mod verify;
 
 use std::io;

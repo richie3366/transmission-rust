@@ -19,6 +19,8 @@ const BUFFER_LEN: usize = 256 * 1024;
 /// What to check.
 pub struct Job {
     pub torrent: TorrentId,
+    /// Different for each job. News may still be on its way when a job ends.
+    pub number: u64,
     pub priority: Priority,
     pub block_info: BlockInfo,
     pub piece_hashes: Arc<[Sha1Digest]>,
@@ -27,7 +29,7 @@ pub struct Job {
     pub folders: Vec<PathBuf>,
 }
 
-/// News about a job. There are none after [`Verifier::remove`].
+/// News about a job.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Event {
     Started,
@@ -35,7 +37,8 @@ pub enum Event {
     Done,
 }
 
-type Sink = Box<dyn Fn(TorrentId, Event) + Send>;
+/// Gets the torrent, the number of the job, and the news.
+type Sink = Box<dyn Fn(TorrentId, u64, Event) + Send>;
 
 #[derive(Default)]
 struct State {
@@ -70,7 +73,7 @@ pub struct Verifier {
 impl Verifier {
     /// Starts the thread, which passes its news to `sink`. This must not call the verifier.
     #[must_use]
-    pub fn new(sink: impl Fn(TorrentId, Event) + Send + 'static) -> Self {
+    pub fn new(sink: impl Fn(TorrentId, u64, Event) + Send + 'static) -> Self {
         let shared = Arc::new(Shared::default());
         let for_thread = Arc::clone(&shared);
         let thread = std::thread::Builder::new()
@@ -140,14 +143,13 @@ fn run(shared: &Shared, sink: &Sink) {
         state.current = Some((job.torrent, Arc::clone(&is_cancelled)));
         drop(state);
 
-        sink(job.torrent, Event::Started);
-        verify(&job, shared, &is_cancelled, |event| sink(job.torrent, event));
+        let sink = |event| sink(job.torrent, job.number, event);
+        sink(Event::Started);
+        verify(&job, shared, &is_cancelled, sink);
 
         state = shared.lock();
-        // This comes before the job ends for others, so that it cannot be mixed up with a later
-        // job for the same torrent.
         if !is_cancelled.load(Ordering::Relaxed) {
-            sink(job.torrent, Event::Done);
+            sink(Event::Done);
         }
         state.current = None;
         shared.has_changed.notify_all();
@@ -195,7 +197,7 @@ impl Reader<'_> {
     }
 }
 
-fn verify(job: &Job, shared: &Shared, is_cancelled: &AtomicBool, sink: impl Fn(Event)) {
+fn verify(job: &Job, shared: &Shared, is_cancelled: &AtomicBool, sink: impl Fn(Event) + Copy) {
     let mut buffer = vec![0; BUFFER_LEN];
     let mut reader = Reader { job, file: None, index: 0, offset: 0 };
     reader.open();
@@ -256,6 +258,7 @@ mod tests {
         }
         Job {
             torrent,
+            number: 7,
             priority: Priority::Normal,
             block_info: BlockInfo::new(contents.len() as u64, PIECE_SIZE),
             piece_hashes: contents
@@ -270,7 +273,8 @@ mod tests {
     fn verifier() -> (Verifier, mpsc::Receiver<(TorrentId, Event)>) {
         let (sender, receiver) = mpsc::channel();
         // Nobody may listen any more at the end of a test.
-        let sink = move |id, event| {
+        let sink = move |id, number, event| {
+            assert_eq!(number, 7);
             let _ = sender.send((id, event));
         };
         (Verifier::new(sink), receiver)
@@ -301,7 +305,7 @@ mod tests {
         // Ten pieces. Some span several files, and one file is empty.
         let sizes = [50_000, 0, 10, 200_000, 77_670];
         verifier.add(job(1, folder.path(), &sizes));
-        assert_eq!(bad_pieces(&events, 10), []);
+        assert!(bad_pieces(&events, 10).is_empty());
 
         let job_with_damage = job(1, folder.path(), &sizes);
         std::fs::write(folder.path().join("1-3"), vec![0; 40_000]).expect("damaged");

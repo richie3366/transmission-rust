@@ -51,6 +51,11 @@ impl RawTorrent {
         self.entries.insert(key.as_bytes().to_vec(), benc::to_bytes(value));
     }
 
+    /// Sets a value that is bencoded already. It is written exactly as it is.
+    pub fn set_encoded(&mut self, key: &str, value: &[u8]) {
+        self.entries.insert(key.as_bytes().to_vec(), value.to_vec());
+    }
+
     pub fn remove(&mut self, key: &str) {
         self.entries.remove(key.as_bytes());
     }

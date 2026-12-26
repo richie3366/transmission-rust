@@ -30,6 +30,14 @@ mod unix {
         }
     }
 
+    /// Sets which permissions new files do not get.
+    pub fn set_umask(mask: u32) {
+        // Only nine bits are used, so this fits everywhere.
+        let mask = libc::mode_t::try_from(mask & 0o777).unwrap_or(0o022);
+        // SAFETY: this call takes no pointers and cannot fail.
+        unsafe { libc::umask(mask) };
+    }
+
     fn to_offset(size: u64) -> io::Result<libc::off_t> {
         size.try_into().map_err(|_| io::ErrorKind::FileTooLarge.into())
     }
