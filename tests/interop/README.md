@@ -19,3 +19,11 @@ default. Run them with:
     cargo nextest run -p tr-interop --run-ignored only
 
 `cpp/` holds small C++ programs for this. They are compiled on first use.
+
+## The web interface
+
+`web.mjs` uses the web interface in Chrome without a window, and prints what it shows. The output
+must be the same for the C++ daemon and for this port. It needs Node.js 22 and one torrent, which
+is `tests/assets/perfect-pieces.torrent`, stopped:
+
+    node tests/interop/web.mjs http://127.0.0.1:9091/transmission/web/ screenshot.png
