@@ -1836,6 +1836,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "tr-core"
+version = "4.2.0-dev"
+dependencies = [
+ "jiff",
+ "log",
+ "tempfile",
+ "thiserror",
+ "tr-base",
+ "tr-crypto",
+ "tr-fs",
+ "tr-metainfo",
+ "tr-variant",
+]
+
+[[package]]
 name = "tr-crypto"
 version = "4.2.0-dev"
 dependencies = [

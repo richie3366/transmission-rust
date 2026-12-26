@@ -13,6 +13,7 @@
 | `tr-net` | TCP and UDP sockets, HTTP client, NAT-PMP and UPnP, local peer discovery, public addresses, blocklists |
 | `tr-tracker` | Trackers over HTTP and UDP: when to announce and scrape, tiers, retries |
 | `tr-peer` | Peers and web seeds: handshake, encryption, messages, choice of blocks and peers, bandwidth. `manager` owns the sockets, the rest performs no I/O |
+| `tr-core` | Settings, saved state, statistics, queue, verification and schedules. The session is not here yet |
 | `tr-cli` | Locale, logging and output shared by the command-line programs |
 
 The programs themselves are in `bin/`.

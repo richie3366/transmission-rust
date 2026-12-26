@@ -5,6 +5,7 @@
 
 use std::cmp::min;
 
+pub use tr_base::types::Direction;
 use tr_base::types::Priority;
 use tr_base::values::Speed;
 use tr_crypto::random;
@@ -17,16 +18,6 @@ const HISTORY_LEN: usize = 8;
 ///
 /// Slightly more than two uTP packets: one leaves at once, and the next one follows soon.
 const TURN_LEN: usize = 3000;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Direction {
-    Up,
-    Down,
-}
-
-impl Direction {
-    pub const BOTH: [Self; 2] = [Self::Up, Self::Down];
-}
 
 /// Measures a speed over the last two seconds.
 #[derive(Clone, Copy, Debug, Default)]
@@ -305,14 +296,14 @@ impl Bandwidth {
                 .filter(|(_, priority)| *priority >= lowest)
                 .map(|(peer, _)| *peer)
                 .collect();
-            for direction in Direction::BOTH {
+            for &direction in Direction::ALL {
                 self.take_turns(&mut round, direction, transfer);
             }
         }
 
         // With bandwidth left, peers do not have to wait for the next allocation.
         for (peer, _) in peers {
-            for direction in Direction::BOTH {
+            for &direction in Direction::ALL {
                 let has_bandwidth = self.clamp(peer, direction, 1024) > 0;
                 transfer.set_enabled(peer, direction, has_bandwidth);
             }

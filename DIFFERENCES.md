@@ -50,3 +50,7 @@ Each entry is a deliberate change in behaviour. Anything else that differs is a 
 | Peers | After a piece failed its check, everybody who ever sent a part of it is blamed again if it fails once more | Only those who took part in the latest attempt are blamed |
 | Peers | If plain connections are preferred and uTP fails, TCP is not tried | TCP is tried |
 | Magnet links | If the first peer lies about the size of the torrent's description, the download never starts | The size that most peers name is used, and another one after a failure |
+| Settings | On macOS, `idle_seeding_limit` is written in octal: 30 minutes become `"036"` | It is written as a number. Both forms are read |
+| Settings | Only some combinations of weekdays for the alternative speed limits survive a restart, such as all days or the weekend | All of them do |
+| Bandwidth groups | A group with the name of a setting, such as `peer-port`, comes back with another name | It keeps its name |
+| Verifying | Cancelling can take until the end of a rest, which is 100 ms by default | It ends at once |

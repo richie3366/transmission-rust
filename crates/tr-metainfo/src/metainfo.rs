@@ -1,6 +1,7 @@
 //! Torrent files (BEP 3).
 
 use std::ops::{Deref, DerefMut, Range};
+use std::sync::Arc;
 
 use tr_base::block_info::BlockInfo;
 use tr_base::strings::to_utf8;
@@ -49,7 +50,8 @@ pub struct Metainfo {
     pub magnet: Magnet,
     pub files: TorrentFiles,
     pub block_info: BlockInfo,
-    pub piece_hashes: Vec<Sha1Digest>,
+    /// Shared, because the thread that checks files needs them too.
+    pub piece_hashes: Arc<[Sha1Digest]>,
     pub comment: String,
     pub creator: String,
     /// Set by some private trackers to give their torrents a different hash.
@@ -221,7 +223,7 @@ impl<'a> Reader<'a> {
                 if !rest.is_empty() {
                     return Err(Error::PiecesSize(value.len()));
                 }
-                metainfo.piece_hashes = hashes.to_vec();
+                metainfo.piece_hashes = hashes.into();
             }
             path![INFO, FILES, None, Some(b"path" | b"path.utf-8"), None] => {
                 self.file_path.push(sanitize_path(&to_utf8(value), NameRules::ThisSystem));

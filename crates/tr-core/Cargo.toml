@@ -1,0 +1,24 @@
+[package]
+name = "tr-core"
+description = "Torrents, their saved state, and the session that runs them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+jiff = "0.2"
+log = "0.4"
+thiserror = "2"
+tr-base = { version = "4.2.0-dev", path = "../tr-base" }
+tr-crypto = { version = "4.2.0-dev", path = "../tr-crypto" }
+tr-fs = { version = "4.2.0-dev", path = "../tr-fs" }
+tr-metainfo = { version = "4.2.0-dev", path = "../tr-metainfo" }
+tr-variant = { version = "4.2.0-dev", path = "../tr-variant" }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true
