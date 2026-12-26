@@ -1,0 +1,16 @@
+[package]
+name = "tr-peer"
+description = "Exchanges torrent data with peers and web seeds"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror = "2"
+tr-base = { version = "4.2.0-dev", path = "../tr-base" }
+tr-crypto = { version = "4.2.0-dev", path = "../tr-crypto" }
+
+[lints]
+workspace = true

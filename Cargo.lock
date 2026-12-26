@@ -1921,6 +1921,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "tr-peer"
+version = "4.2.0-dev"
+dependencies = [
+ "thiserror",
+ "tr-base",
+ "tr-crypto",
+]
+
+[[package]]
 name = "tr-tracker"
 version = "4.2.0-dev"
 dependencies = [
