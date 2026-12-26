@@ -1,0 +1,29 @@
+[licenses]
+# Ported files are GPL-2.0-only OR GPL-3.0-only, so every dependency must be
+# usable under GPLv2. Apache-2.0 is therefore not listed: crates offering
+# "MIT OR Apache-2.0" pass through MIT.
+allow = [
+    "GPL-2.0-only",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unlicense",
+    "CC0-1.0",
+    "MPL-2.0",
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[advisories]
+version = 2
+yanked = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
