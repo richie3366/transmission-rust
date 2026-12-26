@@ -91,9 +91,10 @@ fn unusual_paths() {
         ("5:a.txt0:", "foo/a.txt"),
         ("1:a0:1:b", "foo/a/b"),
         ("7:a/a.txt", "foo/a/a.txt"),
-        ("1:.5:a.txt", "foo/_./a.txt"),
-        ("5:a.txt1:.", "foo/a.txt/_."),
-        ("2:..5:a.txt", "foo/_../a.txt"),
+        // Windows ignores dots at the end of a name, so nothing is left of these.
+        ("1:.5:a.txt", if cfg!(windows) { "foo/a.txt" } else { "foo/_./a.txt" }),
+        ("5:a.txt1:.", if cfg!(windows) { "foo/a.txt" } else { "foo/a.txt/_." }),
+        ("2:..5:a.txt", if cfg!(windows) { "foo/a.txt" } else { "foo/_../a.txt" }),
         ("5:a\nb\tc", "foo/a_b_c"),
     ] {
         let metainfo = Metainfo::parse(with_path(path).as_bytes()).unwrap();

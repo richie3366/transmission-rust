@@ -15,19 +15,27 @@ jobs:
         os: [ubuntu-24.04, macos-26, windows-2022]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: rustup show
       - run: cargo build --workspace --all-targets --locked
-      - run: cargo test --workspace --locked
+      # Bash stops at the first failing command of a pipe.
+      - run: cargo test --workspace --locked --no-fail-fast 2>&1 | tee test.log
+        shell: bash
+      # Unlike the log, these notes can be read without an account.
+      - if: failure() && hashFiles('test.log') != ''
+        run: |
+          grep -aE -A3 "^test .* FAILED|panicked at" test.log | tr -d '\r' | head -n 60 |
+            sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }' | sed 's/^/::error title=Failed tests::/'
+        shell: bash
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
   format:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: cargo fmt --all --check
   licences:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: cargo install --locked cargo-deny
       - run: cargo deny check

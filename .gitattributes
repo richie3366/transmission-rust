@@ -1,0 +1,2 @@
+# Tests compare files byte by byte, so Git must not change line endings on Windows.
+* -text

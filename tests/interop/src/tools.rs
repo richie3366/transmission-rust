@@ -26,6 +26,8 @@ pub struct Case {
     pub locale: Option<&'static str>,
     /// Starts this server, and puts its address where the arguments say `SERVER`.
     pub server: Option<server::Kind>,
+    /// Needs a file with a name that Windows does not allow.
+    pub is_unix_only: bool,
 }
 
 const fn case(
@@ -34,7 +36,7 @@ const fn case(
     args: &'static [&'static str],
     assets: &'static [&'static str],
 ) -> Case {
-    Case { name, program, args, assets, locale: None, server: None }
+    Case { name, program, args, assets, locale: None, server: None, is_unix_only: false }
 }
 
 const fn show(name: &'static str, args: &'static [&'static str], asset: &'static [&str]) -> Case {
@@ -137,7 +139,7 @@ pub const CASES: &[Case] = &[
     create("create-odd-piece-size", &["-s", "nonsense", "-o", "out.torrent", "file.bin"]),
     create("create-private-without-tracker", &["-p", "file.bin"]),
     create("create-bad-tracker", &["-t", "nonsense", "-o", "out.torrent", "file.bin"]),
-    create("create-unportable-name", &["-o", "out.torrent", "odd"]),
+    Case { is_unix_only: true, ..create("create-unportable-name", &["-o", "out.torrent", "odd"]) },
     create("create-empty", &["-o", "out.torrent", "empty.bin"]),
     create("create-bad-outfile", &["-o", "missing/out.torrent", "file.bin"]),
     Case {
@@ -578,7 +580,9 @@ fn prepare(folder: &Path, case: &Case) {
         write("folder/a.txt", b"first");
         write("folder/sub/c.bin", &pattern[..70_000]);
         write("folder/.hidden", b"hidden");
-        write("odd/COM1.txt", b"odd");
+        if case.is_unix_only {
+            write("odd/COM1.txt", b"odd");
+        }
         if case.name == "create-many-pieces" {
             write("large.bin", &vec![0; 20_000_000]);
         }
@@ -639,9 +643,38 @@ fn describe_torrent(contents: &[u8]) -> String {
     String::from_utf8_lossy(&json::to_pretty(&torrent)).into_owned()
 }
 
+/// Replaces what looks different on Windows: paths, and the texts of errors.
+fn normalize_windows(text: &str, folder: &str) -> String {
+    let mut text = text.to_owned();
+    let mut replace = |path: &str, name: &str| {
+        // JSON doubles each backslash.
+        for (separator, path) in [("\\\\", path.replace('\\', "\\\\")), ("\\", path.to_owned())] {
+            text =
+                text.replace(&(path.clone() + separator), &format!("{name}/")).replace(&path, name);
+        }
+    };
+    // The long form of a path starts like this, but programs show the short one.
+    replace(folder.trim_start_matches(r"\\?\"), "$DIR");
+    // The system says where downloads go, not `HOME`.
+    if let Ok(home) = std::env::var("USERPROFILE") {
+        replace(&home, "$DIR");
+    }
+    // Windows tells missing files and missing folders apart.
+    for code in [2, 3] {
+        let error = std::io::Error::from_raw_os_error(code).to_string();
+        let error = error.split(" (os error").next().unwrap_or(&error);
+        const MISSING: &str = "No such file or directory";
+        text = text.replace(&format!("{error} ({code})"), &format!("{MISSING} (2)"));
+        text = text.replace(error, MISSING);
+    }
+    text
+}
+
 /// Removes paths, revisions, log lines and progress, which change from run to run.
 fn normalize(text: &[u8], folder: &Path) -> String {
-    let text = String::from_utf8_lossy(text).replace(folder.to_str().expect("UTF-8 path"), "$DIR");
+    let (text, folder) = (String::from_utf8_lossy(text), folder.to_str().expect("UTF-8 path"));
+    let text =
+        if cfg!(windows) { normalize_windows(&text, folder) } else { text.replace(folder, "$DIR") };
     let mut out = String::new();
     for line in text.split_inclusive('\n') {
         let is_log = line.starts_with("[20") && line.contains("]");

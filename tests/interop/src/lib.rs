@@ -36,10 +36,20 @@ const PROGRAMS: [&str; 6] = [
 
 /// Builds the programs of this port and returns the path of each by its name.
 ///
+/// If `TR_PROGRAMS` is set, nothing is built, and the programs in that folder are used. This is for
+/// systems without a compiler.
+///
 /// # Panics
 ///
 /// If they cannot be compiled.
 pub fn build_programs() -> impl Fn(&str) -> PathBuf {
+    let built = std::env::var_os("TR_PROGRAMS").map(PathBuf::from);
+    let folder = built.unwrap_or_else(build);
+    move |name| folder.join(name).with_extension(std::env::consts::EXE_EXTENSION)
+}
+
+/// Returns the folder with the programs.
+fn build() -> PathBuf {
     let status = Command::new(env!("CARGO"))
         .args(["build", "--quiet", "--locked", "--bins"])
         .args(PROGRAMS.iter().flat_map(|name| ["-p", name]))
@@ -49,6 +59,5 @@ pub fn build_programs() -> impl Fn(&str) -> PathBuf {
     assert!(status.success());
     let target =
         std::env::var_os("CARGO_TARGET_DIR").map_or_else(|| root().join("target"), Into::into);
-    let folder = target.join("debug");
-    move |name| folder.join(name).with_extension(std::env::consts::EXE_EXTENSION)
+    target.join("debug")
 }

@@ -27,3 +27,8 @@ must be the same for the C++ daemon and for this port. It needs Node.js 22 and o
 is `tests/assets/perfect-pieces.torrent`, stopped:
 
     node tests/interop/web.mjs http://127.0.0.1:9091/transmission/web/ screenshot.png
+
+## Windows
+
+The same recordings are used on Windows. Paths and the texts of system errors are converted first,
+see `normalize_windows` in `src/tools.rs`.

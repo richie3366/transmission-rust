@@ -41,7 +41,9 @@ fn tools_match_the_recordings() {
     let programs = build_programs();
     let mut failures = Vec::new();
     for case in CASES {
-        if case.locale.is_some() && !cfg!(target_os = "macos") {
+        let is_possible = (case.locale.is_none() || cfg!(target_os = "macos"))
+            && !(case.is_unix_only && cfg!(windows));
+        if !is_possible {
             continue;
         }
         let ours = recording_path(&format!("{}.rust", case.name));
