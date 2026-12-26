@@ -1,0 +1,17 @@
+$ transmission-show -i ubuntu-20.04.4-desktop-amd64.iso.torrent
+exit code: 0
+--- stdout
+GENERAL
+
+  Name: ubuntu-20.04.4-desktop-amd64.iso
+  Hash v1: f09c8d0884590088f4004e010a928f8b6178c2fd
+  Created by: mktorrent 1.1
+  Created on: Thu Feb 24 20:30:50 2022
+
+  Comment: Ubuntu CD releases.ubuntu.com
+  Piece Count: 12891
+  Piece Size: 256 KiB
+  Total Size: 3.38 GB
+  Privacy: Public torrent
+
+

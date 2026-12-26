@@ -1,0 +1,1104 @@
+$ transmission-edit -a http://b.example/announce alice_in_wonderland_librivox_archive.torrent
+exit code: 0
+--- stdout
+alice_in_wonderland_librivox_archive.torrent
+	Added 'http://b.example/announce' to 'announce-list' tier #3
+Changed 1 files
+
+--- file alice_in_wonderland_librivox_archive.torrent
+{
+    "announce": "http://bt1.archive.org:6969/announce",
+    "announce-list": [
+        [
+            "http://bt1.archive.org:6969/announce"
+        ],
+        [
+            "http://bt2.archive.org:6969/announce"
+        ],
+        [
+            "http://b.example/announce"
+        ]
+    ],
+    "comment": "sha1:66e8a8998069b14418e6b0237d773a4bf4c6a00b",
+    "created by": "ia_make_torrent",
+    "creation date": 1646257264,
+    "info": {
+        "collections": [
+            "org.archive.alice_in_wonderland_librivox"
+        ],
+        "files": [
+            {
+                "crc32": "0aca4166",
+                "length": 87525736,
+                "md5": "c1e4600257569c118f45e39664fcce79",
+                "mtime": "1424956636",
+                "path": [
+                    "AliceInWonderland_librivox.m4b"
+                ],
+                "sha1": "dcde87309e8cec26ebbac256b07e9d0f5a45eefe"
+            },
+            {
+                "crc32": "f530d864",
+                "length": 81464,
+                "md5": "6369acc9985d2c566ec12628196ebb32",
+                "mtime": "1379699900",
+                "path": [
+                    "Alice_in_Wonderland.jpg"
+                ],
+                "sha1": "3573a5043a6a697aeb2c01021308f8b1349690fe"
+            },
+            {
+                "crc32": "141e7643",
+                "length": 185367,
+                "md5": "6b998f18ab1ea07efc787699d5add40a",
+                "mtime": "1379699898",
+                "path": [
+                    "Alice_in_Wonderland.pdf"
+                ],
+                "sha1": "0afd613a346b7b0b070115dc6244c51caa876f4f"
+            },
+            {
+                "crc32": "d5bfddeb",
+                "length": 24582,
+                "md5": "475671d05655089fe1fd853927b3e8d7",
+                "mtime": "1414282885",
+                "path": [
+                    "Alice_in_Wonderland_abbyy.gz"
+                ],
+                "sha1": "77dccbdcc785b0729fa4bf7390cdfe51949eea71"
+            },
+            {
+                "crc32": "5ebb789b",
+                "length": 22527,
+                "md5": "5d07c6e50070add60395e8fe1e3465ec",
+                "mtime": "1641846926",
+                "path": [
+                    "Alice_in_Wonderland_chocr.html.gz"
+                ],
+                "sha1": "089b485cc1a8fdf12b83ac8350a5d8029223fa03"
+            },
+            {
+                "crc32": "d23a1841",
+                "length": 2039,
+                "md5": "e95fb1149fd52af426aa3c35167fcf2f",
+                "mtime": "1641846969",
+                "path": [
+                    "Alice_in_Wonderland_djvu.txt"
+                ],
+                "sha1": "ce50effea79d23768cbeca7a5477930e95225714"
+            },
+            {
+                "crc32": "fea167a8",
+                "length": 28144,
+                "md5": "f867cea86fc636254c7e3f349c74268a",
+                "mtime": "1641846946",
+                "path": [
+                    "Alice_in_Wonderland_djvu.xml"
+                ],
+                "sha1": "ba603c8e7aa857fedd1b448640083ea830c98853"
+            },
+            {
+                "crc32": "6a66dc9c",
+                "length": 56942,
+                "md5": "a7c671f5162934c1fbf64e62fbc080b2",
+                "mtime": "1641846939",
+                "path": [
+                    "Alice_in_Wonderland_hocr.html"
+                ],
+                "sha1": "d10b6a42f5c5709ec679446ed9c540455b699441"
+            },
+            {
+                "crc32": "05562070",
+                "length": 40,
+                "md5": "a77717af02c4b91f17f19cea2ed15896",
+                "mtime": "1641846950",
+                "path": [
+                    "Alice_in_Wonderland_hocr_pageindex.json.gz"
+                ],
+                "sha1": "2c54d609405daccd122fa23c70a13f81f89eee3e"
+            },
+            {
+                "crc32": "42c2c613",
+                "length": 943,
+                "md5": "5805f86b73cdeeb3c9c75efa79ce60e5",
+                "mtime": "1641846961",
+                "path": [
+                    "Alice_in_Wonderland_hocr_searchtext.txt.gz"
+                ],
+                "sha1": "ddd933cad46b045d915fbfa0949bde8d9cd276bf"
+            },
+            {
+                "crc32": "75a8614c",
+                "length": 1499986,
+                "md5": "20533f52795d244cafcd41f5eab2a820",
+                "mtime": "1414282839",
+                "path": [
+                    "Alice_in_Wonderland_jp2.zip"
+                ],
+                "sha1": "562b9c524efe015e3c2a6c7904bf425d26349660"
+            },
+            {
+                "crc32": "4338d4d8",
+                "length": 136,
+                "md5": "684a686c81ec032bf3f4cfdae953f8c8",
+                "mtime": "1641846973",
+                "path": [
+                    "Alice_in_Wonderland_page_numbers.json"
+                ],
+                "sha1": "6b80e4df9f50ac7bfd56a61916bd3bf01fd894e1"
+            },
+            {
+                "crc32": "a9884188",
+                "length": 538,
+                "md5": "c1e5fcc9c8f827b4215486db111acfa5",
+                "mtime": "1641846971",
+                "path": [
+                    "Alice_in_Wonderland_scandata.xml"
+                ],
+                "sha1": "fa980f17df7e513875c94f1153ecbd70c9206aad"
+            },
+            {
+                "crc32": "d97b4514",
+                "length": 26987,
+                "md5": "4853ad5ca799e9310c47da722d18e740",
+                "mtime": "1371409045",
+                "path": [
+                    "Alice_in_Wonderland_thumb.jpg"
+                ],
+                "sha1": "03adf4732b05107e3b1231b1754d6dccaeee236e"
+            },
+            {
+                "crc32": "2cd95eb8",
+                "length": 16557,
+                "md5": "94c227574d4adf78eb4e0c412d799dbf",
+                "mtime": "1618398190",
+                "path": [
+                    "__ia_thumb.jpg"
+                ],
+                "sha1": "98daf8a8b8f7c2c21af6ade6402a7f1f3a191b9c"
+            },
+            {
+                "crc32": "69432170",
+                "length": 13740,
+                "md5": "0d79025791e99288b53fff76adf0215d",
+                "mtime": "1316144598",
+                "path": [
+                    "alice_in_wonderland_librivox.json"
+                ],
+                "sha1": "92af562edaaf1e44f0d91fd6bbd3a5e2731c49c7"
+            },
+            {
+                "crc32": "00000000",
+                "length": 0,
+                "md5": "d41d8cd98f00b204e9800998ecf8427e",
+                "mtime": "1641863484",
+                "path": [
+                    "alice_in_wonderland_librivox.storj-store.trigger"
+                ],
+                "sha1": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+            },
+            {
+                "crc32": "409c286a",
+                "length": 984,
+                "md5": "fc5e36d384338a0d59affab1f1838a8c",
+                "mtime": "1137215615",
+                "path": [
+                    "alice_in_wonderland_librivox_128kb.m3u"
+                ],
+                "sha1": "15803ce7b091071b6d80073535e6324f9c9f6816"
+            },
+            {
+                "crc32": "19a0003f",
+                "length": 1044,
+                "md5": "17002b37b615a6361712084dcffae758",
+                "mtime": "1137218085",
+                "path": [
+                    "alice_in_wonderland_librivox_64kb.m3u"
+                ],
+                "sha1": "13ca84330e95218d2cb38428e63d66115f205db2"
+            },
+            {
+                "crc32": "0f7ac76f",
+                "length": 20480,
+                "md5": "31554c317506e161baddf885069714f1",
+                "mtime": "1641863495",
+                "path": [
+                    "alice_in_wonderland_librivox_meta.sqlite"
+                ],
+                "sha1": "443756b8b259f5449523bb82279cf42fa0f2d1e5"
+            },
+            {
+                "crc32": "fa0420b8",
+                "length": 2805,
+                "md5": "12fb2942f0c241302934e8c277fcee4f",
+                "mtime": "1641863558",
+                "path": [
+                    "alice_in_wonderland_librivox_meta.xml"
+                ],
+                "sha1": "91cde2a659df35456509c438379c58cb5acc1682"
+            },
+            {
+                "crc32": "258e8b3d",
+                "length": 10249859,
+                "md5": "f4a7c904827fe6a0a9f57eb9121451f0",
+                "mtime": "1137150707",
+                "path": [
+                    "wonderland_ch_01.mp3"
+                ],
+                "sha1": "ab84a908e1734d6ad2f403d25be8428858990d26"
+            },
+            {
+                "crc32": "bfd12005",
+                "length": 7509828,
+                "md5": "6ac6ec37ce91c7e89b4b22b522dfcf6a",
+                "mtime": "1137210467",
+                "path": [
+                    "wonderland_ch_01.ogg"
+                ],
+                "sha1": "d6588bf39e79352798b5989395ccbaaf66569fad"
+            },
+            {
+                "crc32": "d93ab0f8",
+                "length": 10779,
+                "md5": "cae9ff070fad4b4c2830dfd767805f2e",
+                "mtime": "1420897374",
+                "path": [
+                    "wonderland_ch_01.png"
+                ],
+                "sha1": "a12c845a15b120cc78686e44f8b0b19fd781d524"
+            },
+            {
+                "crc32": "e307d556",
+                "length": 5124992,
+                "md5": "123fe92fbdc73fb39e43421a0ae46d61",
+                "mtime": "1137209548",
+                "path": [
+                    "wonderland_ch_01_64kb.mp3"
+                ],
+                "sha1": "f686337c1dd323a77fda98543dcb6a300c62fa16"
+            },
+            {
+                "crc32": "05c971c4",
+                "length": 1977,
+                "md5": "ab2c61badafd63c69877eb54c4a4b41c",
+                "mtime": "1420898772",
+                "path": [
+                    "wonderland_ch_01_esshigh.json.gz"
+                ],
+                "sha1": "fd97393a0f7f79469ac33992be1e49c949fe0e3b"
+            },
+            {
+                "crc32": "8b479451",
+                "length": 29258,
+                "md5": "48c9bc5cd85f50ac5a0c329ac3b6203e",
+                "mtime": "1420898609",
+                "path": [
+                    "wonderland_ch_01_esslow.json.gz"
+                ],
+                "sha1": "e2f6a25d8b9b7aff64822a4ccda98ba74fd366ef"
+            },
+            {
+                "crc32": "2f0afaa8",
+                "length": 234022,
+                "md5": "4c75691be7271128ef712c24938dc401",
+                "mtime": "1420897528",
+                "path": [
+                    "wonderland_ch_01_spectrogram.png"
+                ],
+                "sha1": "b22755321102becd7c681f8c264cc8d62bc50c97"
+            },
+            {
+                "crc32": "7fa1f14b",
+                "length": 11772312,
+                "md5": "f44fe367b59c74c0af04d6f238a2aa45",
+                "mtime": "1137150701",
+                "path": [
+                    "wonderland_ch_02.mp3"
+                ],
+                "sha1": "091b485a957aaf23a0083c6328735ea9eef547b0"
+            },
+            {
+                "crc32": "da172b77",
+                "length": 5148365,
+                "md5": "67a970371974286f6ca4d1cd02e7c7ce",
+                "mtime": "1137215852",
+                "path": [
+                    "wonderland_ch_02.ogg"
+                ],
+                "sha1": "e83c68ab5747f589920a36433fbad3f6ebf19357"
+            },
+            {
+                "crc32": "2d994e0a",
+                "length": 10962,
+                "md5": "e70010b83ee7b8f5cd0f9fecfd507d45",
+                "mtime": "1420897473",
+                "path": [
+                    "wonderland_ch_02.png"
+                ],
+                "sha1": "c72dddf03c90e7c7b7257e1722bd74257341e878"
+            },
+            {
+                "crc32": "16aaa93f",
+                "length": 5886455,
+                "md5": "204f53edc27ee6ba50690a6e255bfda4",
+                "mtime": "1137212983",
+                "path": [
+                    "wonderland_ch_02_64kb.mp3"
+                ],
+                "sha1": "eb386c9c523a9c6d7c264dea89ec87ed6848850b"
+            },
+            {
+                "crc32": "af7969bf",
+                "length": 1980,
+                "md5": "58795da3e5c3758761bb73c29e2b575d",
+                "mtime": "1420898778",
+                "path": [
+                    "wonderland_ch_02_esshigh.json.gz"
+                ],
+                "sha1": "bc53843bbb1a4dbc955e1addc4d4a5bba857dad7"
+            },
+            {
+                "crc32": "c7b3b405",
+                "length": 30287,
+                "md5": "6b75c30dc3ff5ce3c1612c0de9247efc",
+                "mtime": "1420898403",
+                "path": [
+                    "wonderland_ch_02_esslow.json.gz"
+                ],
+                "sha1": "7aaa2c85f9ad5871d41c1d7eefc882d51eda1070"
+            },
+            {
+                "crc32": "bc3c3ac3",
+                "length": 326161,
+                "md5": "7ad63a619aa91c9174f000b6cfb048e4",
+                "mtime": "1420897493",
+                "path": [
+                    "wonderland_ch_02_spectrogram.png"
+                ],
+                "sha1": "0c75b1e3ee2a08784d19d09521fd8aec219f166e"
+            },
+            {
+                "crc32": "db389226",
+                "length": 17024560,
+                "md5": "04ccd0bb982cce116d4f6a26daf2e4da",
+                "mtime": "1137150693",
+                "path": [
+                    "wonderland_ch_03.mp3"
+                ],
+                "sha1": "a6921359c1e9788864b7455466cdb4aae275a04d"
+            },
+            {
+                "crc32": "0b4eff6e",
+                "length": 12046177,
+                "md5": "c23967ab3447ec495f6622a84bb1d8b3",
+                "mtime": "1137217712",
+                "path": [
+                    "wonderland_ch_03.ogg"
+                ],
+                "sha1": "0d706a962ca5047a327aa47c3195bd73bf9423d2"
+            },
+            {
+                "crc32": "5dd91208",
+                "length": 8725,
+                "md5": "e926cb30ac882a9ca64c39c90a861b67",
+                "mtime": "1420897444",
+                "path": [
+                    "wonderland_ch_03.png"
+                ],
+                "sha1": "f65fe6d5ba46673c00d2374f643c08b3d612bed2"
+            },
+            {
+                "crc32": "c9ea5028",
+                "length": 8512448,
+                "md5": "e055d81adf12ae6a5bc617584e0b2139",
+                "mtime": "1137210056",
+                "path": [
+                    "wonderland_ch_03_64kb.mp3"
+                ],
+                "sha1": "a9b78d75baea510c63d8f048f6a0f1ba74c42530"
+            },
+            {
+                "crc32": "24cbb6e9",
+                "length": 1966,
+                "md5": "2f644f69da4c484d5fcca6ef0be9de60",
+                "mtime": "1420898789",
+                "path": [
+                    "wonderland_ch_03_esshigh.json.gz"
+                ],
+                "sha1": "1a892d3a6a732e4ed44e823d27167540ea04e0d0"
+            },
+            {
+                "crc32": "95b62278",
+                "length": 34110,
+                "md5": "924664cf0fb17759fb7f4c025f1a0365",
+                "mtime": "1420898274",
+                "path": [
+                    "wonderland_ch_03_esslow.json.gz"
+                ],
+                "sha1": "eb3ab3c8c5a35282984b13cd7a0b48c03781f900"
+            },
+            {
+                "crc32": "55db86e5",
+                "length": 218264,
+                "md5": "a9486876195ba53c1e7b7015f7701955",
+                "mtime": "1420897484",
+                "path": [
+                    "wonderland_ch_03_spectrogram.png"
+                ],
+                "sha1": "fad801022bb779471c8f43de5d8b38acf5709265"
+            },
+            {
+                "crc32": "3e8a81e5",
+                "length": 19087768,
+                "md5": "da6311fa5dab09de00637f2e2599a9c7",
+                "mtime": "1137150683",
+                "path": [
+                    "wonderland_ch_04.mp3"
+                ],
+                "sha1": "d31c07c1f62313b215ef351914d369e36b726261"
+            },
+            {
+                "crc32": "cfad99c6",
+                "length": 9880920,
+                "md5": "ca7b900e3e4ce6b05c844617edbbd5ed",
+                "mtime": "1137217017",
+                "path": [
+                    "wonderland_ch_04.ogg"
+                ],
+                "sha1": "e9221101d2896be13523b5b247f90627893159e3"
+            },
+            {
+                "crc32": "f9593d55",
+                "length": 6055,
+                "md5": "f6cf34c792d0945f30adf2c108a972cc",
+                "mtime": "1420897459",
+                "path": [
+                    "wonderland_ch_04.png"
+                ],
+                "sha1": "16dd6bcec6e91aee8b4689b0ca8593063cfb1ee8"
+            },
+            {
+                "crc32": "e0fa4014",
+                "length": 9544016,
+                "md5": "917ee44312a1fc2b6288fd4652df85f4",
+                "mtime": "1137213932",
+                "path": [
+                    "wonderland_ch_04_64kb.mp3"
+                ],
+                "sha1": "35350f5dc8fcfe160d0aa6a297a10c7c5400c1ee"
+            },
+            {
+                "crc32": "513f06bc",
+                "length": 1967,
+                "md5": "433384242fb3c1fc86ce4118f0d947fa",
+                "mtime": "1420898784",
+                "path": [
+                    "wonderland_ch_04_esshigh.json.gz"
+                ],
+                "sha1": "9f2417b2da66bbcb0976c4df395e2eebad32c731"
+            },
+            {
+                "crc32": "6635445d",
+                "length": 36154,
+                "md5": "5d6cfc9a3e68e95efc1015542aae1c8e",
+                "mtime": "1420898165",
+                "path": [
+                    "wonderland_ch_04_esslow.json.gz"
+                ],
+                "sha1": "7ee2ef7f05a701f990c370e3bbceec54b16ac4dd"
+            },
+            {
+                "crc32": "23863bc2",
+                "length": 282145,
+                "md5": "37239749264b72703986317775563e65",
+                "mtime": "1420897500",
+                "path": [
+                    "wonderland_ch_04_spectrogram.png"
+                ],
+                "sha1": "c10718e1d66f84a88d4b6d6f4d7e0984e3728053"
+            },
+            {
+                "crc32": "d221d60c",
+                "length": 12946949,
+                "md5": "76924ca25cccb7c2bd7b021d3da45b08",
+                "mtime": "1137150672",
+                "path": [
+                    "wonderland_ch_05.mp3"
+                ],
+                "sha1": "b48047c389b7dd822d3d339efe58b6941ec150fc"
+            },
+            {
+                "crc32": "98238d2b",
+                "length": 7470734,
+                "md5": "cbcdfc6b751bff7be56a025c755581cb",
+                "mtime": "1137212240",
+                "path": [
+                    "wonderland_ch_05.ogg"
+                ],
+                "sha1": "4e9fecad2c4de3d739d8ca6c0ff227a15a241b84"
+            },
+            {
+                "crc32": "e202f1bd",
+                "length": 12061,
+                "md5": "bc85bcdc7c39997c4675557414508842",
+                "mtime": "1420897360",
+                "path": [
+                    "wonderland_ch_05.png"
+                ],
+                "sha1": "aa16293698bb1aad6b5bb9ea0f05b24e696478d0"
+            },
+            {
+                "crc32": "bc092cca",
+                "length": 6473687,
+                "md5": "7a98fbee33e56c83875bb48fd4b696b4",
+                "mtime": "1137214652",
+                "path": [
+                    "wonderland_ch_05_64kb.mp3"
+                ],
+                "sha1": "b488195b1d882f9359267af5a1f049e0ed07fb34"
+            },
+            {
+                "crc32": "e6595cf3",
+                "length": 1963,
+                "md5": "88f71c182363d66976e87373fcb31a1d",
+                "mtime": "1420898757",
+                "path": [
+                    "wonderland_ch_05_esshigh.json.gz"
+                ],
+                "sha1": "5d37424e289e77357dbc330cddc5a5a4954ad968"
+            },
+            {
+                "crc32": "03646ed7",
+                "length": 31048,
+                "md5": "2509d22c1e568cba1057d3b87bd76fb6",
+                "mtime": "1420897718",
+                "path": [
+                    "wonderland_ch_05_esslow.json.gz"
+                ],
+                "sha1": "fa8c9fe9f37971316b8dc3af6697181884b291b2"
+            },
+            {
+                "crc32": "de8ccdc7",
+                "length": 304150,
+                "md5": "7114c30a2c5132ce0b979ac482e36973",
+                "mtime": "1420897511",
+                "path": [
+                    "wonderland_ch_05_spectrogram.png"
+                ],
+                "sha1": "e12e717ec48d417f08a02e5cf8918c5fb6e5b62d"
+            },
+            {
+                "crc32": "17ecdadc",
+                "length": 12413304,
+                "md5": "79137cda06825176a232470818b3588e",
+                "mtime": "1137150664",
+                "path": [
+                    "wonderland_ch_06.mp3"
+                ],
+                "sha1": "7c96ecc6ef3ea09501a403d478a4cf4145db4e0a"
+            },
+            {
+                "crc32": "c5f0f8e6",
+                "length": 7154040,
+                "md5": "809b5117f0f2262ee226b83c7d458505",
+                "mtime": "1137212765",
+                "path": [
+                    "wonderland_ch_06.ogg"
+                ],
+                "sha1": "0ee5f6fe479b772d34791b100015f6ac2ef9065f"
+            },
+            {
+                "crc32": "5db7f6a2",
+                "length": 11383,
+                "md5": "fcd44bdd20db00f6fef29fafb9139651",
+                "mtime": "1420897316",
+                "path": [
+                    "wonderland_ch_06.png"
+                ],
+                "sha1": "76d235bfd37f7d270624e60bfa9e64cb300e15c1"
+            },
+            {
+                "crc32": "a551a5d8",
+                "length": 6206820,
+                "md5": "9da975f7c3f51e43e34632795bdbf4eb",
+                "mtime": "1137211988",
+                "path": [
+                    "wonderland_ch_06_64kb.mp3"
+                ],
+                "sha1": "5173caac36837488815741526bc7dee41ab4fe26"
+            },
+            {
+                "crc32": "e0b7634d",
+                "length": 1942,
+                "md5": "b9b7963e7869fe469fb806f70af33bb7",
+                "mtime": "1420898752",
+                "path": [
+                    "wonderland_ch_06_esshigh.json.gz"
+                ],
+                "sha1": "04f82c95577e8230a0237e900d881882e09d29aa"
+            },
+            {
+                "crc32": "0855c9e4",
+                "length": 30295,
+                "md5": "494c81cc6ff348cf124bd10cef451222",
+                "mtime": "1420897944",
+                "path": [
+                    "wonderland_ch_06_esslow.json.gz"
+                ],
+                "sha1": "e2af1aeda21bb94b6b658ef61de5446b0dc42b4b"
+            },
+            {
+                "crc32": "b846aa75",
+                "length": 288601,
+                "md5": "6f09f2c7d188b3c5ce987ccf1456dbe1",
+                "mtime": "1420897489",
+                "path": [
+                    "wonderland_ch_06_spectrogram.png"
+                ],
+                "sha1": "62f180b541c7c6eb24e54e6b3628bb3f26bace3c"
+            },
+            {
+                "crc32": "f31d7f4e",
+                "length": 16742808,
+                "md5": "9a0cc1b9de98c4875669a9455b9953d6",
+                "mtime": "1137150656",
+                "path": [
+                    "wonderland_ch_07.mp3"
+                ],
+                "sha1": "f842ca4590d36ac6fee94c678f6682b3dc7b1312"
+            },
+            {
+                "crc32": "07bdbc77",
+                "length": 10513847,
+                "md5": "a3f217b6f25bf83506008ab144b0730a",
+                "mtime": "1137215612",
+                "path": [
+                    "wonderland_ch_07.ogg"
+                ],
+                "sha1": "abe51b6f117963f8661ba49127728934906a5697"
+            },
+            {
+                "crc32": "ebda2ca8",
+                "length": 8180,
+                "md5": "438c12fb9a7f3713f5963c02bc2de383",
+                "mtime": "1420897301",
+                "path": [
+                    "wonderland_ch_07.png"
+                ],
+                "sha1": "58e1794ff59ce033b048704c22dc6830d9d0378d"
+            },
+            {
+                "crc32": "517145cf",
+                "length": 8371136,
+                "md5": "91e6c7912ad8d44a006931a4cd83129a",
+                "mtime": "1137216653",
+                "path": [
+                    "wonderland_ch_07_64kb.mp3"
+                ],
+                "sha1": "159349a72f94c016fd5d85fe05ed739870620ec6"
+            },
+            {
+                "crc32": "4ba0bc3b",
+                "length": 1963,
+                "md5": "c90ffb26947ed0b14818b33b00b81d59",
+                "mtime": "1420898722",
+                "path": [
+                    "wonderland_ch_07_esshigh.json.gz"
+                ],
+                "sha1": "27870f3e0e5cdf11c167ce229be78fe36850ec56"
+            },
+            {
+                "crc32": "98bc1bfb",
+                "length": 33992,
+                "md5": "d82a73e1a467ee9f715f9f3c7db12f5e",
+                "mtime": "1420898052",
+                "path": [
+                    "wonderland_ch_07_esslow.json.gz"
+                ],
+                "sha1": "94e6d2a4a2b26b4ded49f0ec0a3bc85ebf7b4272"
+            },
+            {
+                "crc32": "acced0bc",
+                "length": 233725,
+                "md5": "b82f723877ea20a29d78a32a215db18c",
+                "mtime": "1420897521",
+                "path": [
+                    "wonderland_ch_07_spectrogram.png"
+                ],
+                "sha1": "39651e77319bb142ce99bf571abfa1c672ca88f2"
+            },
+            {
+                "crc32": "83573de1",
+                "length": 12784781,
+                "md5": "27720a49e16103f221e6f108dff98974",
+                "mtime": "1137150646",
+                "path": [
+                    "wonderland_ch_08.mp3"
+                ],
+                "sha1": "ca7d81e7520e7d4a2ebcd53518aca69eb90cc8c5"
+            },
+            {
+                "crc32": "706ffeef",
+                "length": 9306961,
+                "md5": "eedc9702e038b2e55a28e2e4b818ef90",
+                "mtime": "1137209243",
+                "path": [
+                    "wonderland_ch_08.ogg"
+                ],
+                "sha1": "d59548b452ed36ec3abb120e47d391aca9810fd3"
+            },
+            {
+                "crc32": "d4bd1d09",
+                "length": 11470,
+                "md5": "17ed27c3a7cd118e2bac28f1a7aaab8f",
+                "mtime": "1420897333",
+                "path": [
+                    "wonderland_ch_08.png"
+                ],
+                "sha1": "6f606aee25d1d74c50f3f645b9ffd7fb0660e550"
+            },
+            {
+                "crc32": "4697969e",
+                "length": 6392576,
+                "md5": "4be28a7e8efaf05d07a9e5a34b1f3139",
+                "mtime": "1137208728",
+                "path": [
+                    "wonderland_ch_08_64kb.mp3"
+                ],
+                "sha1": "73aa45d2f0d91e7aa390690286cabba60dfa51fe"
+            },
+            {
+                "crc32": "51837e05",
+                "length": 1973,
+                "md5": "78e6a26dd69d82c3ca5ac97edf0afb8b",
+                "mtime": "1420898716",
+                "path": [
+                    "wonderland_ch_08_esshigh.json.gz"
+                ],
+                "sha1": "b15e32730c0ea84766e9337c13a752c3f6b92081"
+            },
+            {
+                "crc32": "70a43c13",
+                "length": 31964,
+                "md5": "d7f0d1dc37ce95ec0ba0b2418103006f",
+                "mtime": "1420898692",
+                "path": [
+                    "wonderland_ch_08_esslow.json.gz"
+                ],
+                "sha1": "347d4efd3b501aa1003e1aa9842aa7b9d08d13a2"
+            },
+            {
+                "crc32": "52f22c5a",
+                "length": 233626,
+                "md5": "b65b56ccfa31c25532cdb58277d5afb1",
+                "mtime": "1420897548",
+                "path": [
+                    "wonderland_ch_08_spectrogram.png"
+                ],
+                "sha1": "a19f0eab4a57a1b182d2c0a74299ecc1984906f3"
+            },
+            {
+                "crc32": "045ade63",
+                "length": 14528920,
+                "md5": "6384ac5b0a7294259e89431190c8126a",
+                "mtime": "1137150638",
+                "path": [
+                    "wonderland_ch_09.mp3"
+                ],
+                "sha1": "62155e4d45e661d256158874ce3868a2a317296c"
+            },
+            {
+                "crc32": "c5b780be",
+                "length": 8062952,
+                "md5": "625f5434e7927e84c4e04d1c62fb874b",
+                "mtime": "1137212521",
+                "path": [
+                    "wonderland_ch_09.ogg"
+                ],
+                "sha1": "e8c62936197965645f9689f93c33b48e22d75ef9"
+            },
+            {
+                "crc32": "a73c94ec",
+                "length": 9439,
+                "md5": "ccf18c0642d29b6d15dc28a38b81972d",
+                "mtime": "1420897403",
+                "path": [
+                    "wonderland_ch_09.png"
+                ],
+                "sha1": "235b34ece1dfe89feeb8053bce9410822c59f81a"
+            },
+            {
+                "crc32": "916d6889",
+                "length": 7264466,
+                "md5": "cb6084f552df53aed0010c3194930b51",
+                "mtime": "1137210778",
+                "path": [
+                    "wonderland_ch_09_64kb.mp3"
+                ],
+                "sha1": "be951ace6cc458ffac17641f134e4891548d0a05"
+            },
+            {
+                "crc32": "972ac251",
+                "length": 1946,
+                "md5": "e54ed02a911e9811760e3b2babbf87bf",
+                "mtime": "1420898728",
+                "path": [
+                    "wonderland_ch_09_esshigh.json.gz"
+                ],
+                "sha1": "a84b2fc8f45270742a3409ceee0ad1b07ecb4810"
+            },
+            {
+                "crc32": "4dad3e18",
+                "length": 32295,
+                "md5": "d80dc9e0ae593041dbe6081367b421c3",
+                "mtime": "1420897806",
+                "path": [
+                    "wonderland_ch_09_esslow.json.gz"
+                ],
+                "sha1": "dde3a44c8a16065da09c1f72c7313026305d2246"
+            },
+            {
+                "crc32": "db23da57",
+                "length": 282898,
+                "md5": "d50595de002180b8a2999a5372c4ba13",
+                "mtime": "1420897562",
+                "path": [
+                    "wonderland_ch_09_spectrogram.png"
+                ],
+                "sha1": "cb7fc8f3c7beb72efedc1d0e267c8c2c12cd93de"
+            },
+            {
+                "crc32": "74b3b5a9",
+                "length": 21894203,
+                "md5": "98178a76d34f249f0d010c6e3442b2d7",
+                "mtime": "1137150630",
+                "path": [
+                    "wonderland_ch_10.mp3"
+                ],
+                "sha1": "1afb5b65512b05674873c822d466ad23c9bdfa41"
+            },
+            {
+                "crc32": "be1c7ea4",
+                "length": 15226220,
+                "md5": "8fa5f2ecae431d8e2e7d2cc25252b40c",
+                "mtime": "1137211757",
+                "path": [
+                    "wonderland_ch_10.ogg"
+                ],
+                "sha1": "37c6ad93f0bbb42befa376cc0bda623a72cba275"
+            },
+            {
+                "crc32": "28219eb7",
+                "length": 8796,
+                "md5": "a934148372de82f2e63c1422502bf6b9",
+                "mtime": "1420897425",
+                "path": [
+                    "wonderland_ch_10.png"
+                ],
+                "sha1": "f9bccb295c878b4b912e31419143ae11a3d90265"
+            },
+            {
+                "crc32": "cef7520a",
+                "length": 10947200,
+                "md5": "eefb3998b0ce412ddbd42b014730d309",
+                "mtime": "1137213614",
+                "path": [
+                    "wonderland_ch_10_64kb.mp3"
+                ],
+                "sha1": "cef8371891b43b013f69db752f1babb3dc9c07d4"
+            },
+            {
+                "crc32": "72a69136",
+                "length": 1970,
+                "md5": "6e11bdfdb50ba908b2c7666aac537790",
+                "mtime": "1420898734",
+                "path": [
+                    "wonderland_ch_10_esshigh.json.gz"
+                ],
+                "sha1": "45a2de97fa28e66df6aadbc50c2ddd6d90e5eaac"
+            },
+            {
+                "crc32": "7073a97e",
+                "length": 37062,
+                "md5": "d068a9bb270720cb77ed1999f4d0fa02",
+                "mtime": "1420898544",
+                "path": [
+                    "wonderland_ch_10_esslow.json.gz"
+                ],
+                "sha1": "a35ce8817f8a9a18eb75d071ef96ad2e837dae52"
+            },
+            {
+                "crc32": "0556cd1b",
+                "length": 221277,
+                "md5": "f9a983e0b5323f5d080ace37b83f88ca",
+                "mtime": "1420897540",
+                "path": [
+                    "wonderland_ch_10_spectrogram.png"
+                ],
+                "sha1": "74e0c342842556331c9c13c0b70687b1a824a9ac"
+            },
+            {
+                "crc32": "497cd947",
+                "length": 9919894,
+                "md5": "25ba86df691d493c7cf87fe57cd1e4b5",
+                "mtime": "1137150616",
+                "path": [
+                    "wonderland_ch_11.mp3"
+                ],
+                "sha1": "3ed7843164db02b93825e1df3a5b37f51635f075"
+            },
+            {
+                "crc32": "ff034183",
+                "length": 7676067,
+                "md5": "25ae8b2afdc4d3f6f06fec842ee3d090",
+                "mtime": "1137216257",
+                "path": [
+                    "wonderland_ch_11.ogg"
+                ],
+                "sha1": "1383fada4a6be5c44c8a9e323a5a6686a271125b"
+            },
+            {
+                "crc32": "cfe82aef",
+                "length": 7140,
+                "md5": "2041de84ce449ffcb88676b1bb4348c4",
+                "mtime": "1420897348",
+                "path": [
+                    "wonderland_ch_11.png"
+                ],
+                "sha1": "3c977554782790fc1a386efab7f955fc4e5368e1"
+            },
+            {
+                "crc32": "c4f8a8b4",
+                "length": 4959296,
+                "md5": "7c5fbe1ea27601914280f2b3cea6345b",
+                "mtime": "1137214936",
+                "path": [
+                    "wonderland_ch_11_64kb.mp3"
+                ],
+                "sha1": "4d3bea951f9d7382c60bdc6102c4c441351bb2eb"
+            },
+            {
+                "crc32": "1fb36a9a",
+                "length": 1959,
+                "md5": "d5c2bf7a2b5a93eb0269990b169e8b15",
+                "mtime": "1420898747",
+                "path": [
+                    "wonderland_ch_11_esshigh.json.gz"
+                ],
+                "sha1": "f850ebdb0f61aa7a2e2ebe5b2d1a3b7242308af1"
+            },
+            {
+                "crc32": "d26a6d08",
+                "length": 28694,
+                "md5": "8f2f65cf2c7220e264d3ebbef76afc5d",
+                "mtime": "1420897872",
+                "path": [
+                    "wonderland_ch_11_esslow.json.gz"
+                ],
+                "sha1": "00742c497aa8687c831b9ff5be38df9454086365"
+            },
+            {
+                "crc32": "bb4f7d7c",
+                "length": 229471,
+                "md5": "470fc043ff4b2115b4a5cc688f23049d",
+                "mtime": "1420897506",
+                "path": [
+                    "wonderland_ch_11_spectrogram.png"
+                ],
+                "sha1": "37923198d96491e2fb2739fcf986ad165ea7116c"
+            },
+            {
+                "crc32": "276b7956",
+                "length": 12359368,
+                "md5": "470f596d1a777bc29d6a3ad1079cceab",
+                "mtime": "1137150610",
+                "path": [
+                    "wonderland_ch_12.mp3"
+                ],
+                "sha1": "d60698fef6d877a95cbf7f5c0d023e05cec07641"
+            },
+            {
+                "crc32": "13a1fdf6",
+                "length": 8065179,
+                "md5": "0c4fb217eec559767705fc409b297a40",
+                "mtime": "1137214438",
+                "path": [
+                    "wonderland_ch_12.ogg"
+                ],
+                "sha1": "edaea703b59eda2bfdeb77fb37aa95a9b5b04af4"
+            },
+            {
+                "crc32": "31593f74",
+                "length": 11074,
+                "md5": "9b36459b5c557ae3ab9ab37fa323d31a",
+                "mtime": "1420897388",
+                "path": [
+                    "wonderland_ch_12.png"
+                ],
+                "sha1": "4131871e23e87ee729405c562b83579f546ce3eb"
+            },
+            {
+                "crc32": "45c1e935",
+                "length": 6179840,
+                "md5": "b09e035b575036088ec6b82a2e451a8a",
+                "mtime": "1137218056",
+                "path": [
+                    "wonderland_ch_12_64kb.mp3"
+                ],
+                "sha1": "84c319fa561651f14ba1a2f0cd9c151040a241cf"
+            },
+            {
+                "crc32": "3c040454",
+                "length": 1981,
+                "md5": "f94d884adb5ac1cf9bd0d1cfc1dc2f01",
+                "mtime": "1420898741",
+                "path": [
+                    "wonderland_ch_12_esshigh.json.gz"
+                ],
+                "sha1": "6df1279d5da36e65e065bea5ae30947644aae825"
+            },
+            {
+                "crc32": "14770ae7",
+                "length": 30975,
+                "md5": "7b6880c4823a6dd684c581d0fcee6efe",
+                "mtime": "1420897640",
+                "path": [
+                    "wonderland_ch_12_esslow.json.gz"
+                ],
+                "sha1": "1ec8761313e4f51a6f428a861076994b2886b79d"
+            },
+            {
+                "crc32": "aff036ae",
+                "length": 235568,
+                "md5": "8f150e7763267ace4a18b6a9f745b381",
+                "mtime": "1420897556",
+                "path": [
+                    "wonderland_ch_12_spectrogram.png"
+                ],
+                "sha1": "fe4032dd58c790bdc690dc33624ed214a5d386f9"
+            },
+            {
+                "crc32": "00000000",
+                "length": 0,
+                "md5": "d41d8cd98f00b204e9800998ecf8427e",
+                "mtime": "1641846855",
+                "path": [
+                    "history",
+                    "files",
+                    "alice_in_wonderland_librivox.storj-store.trigger.~1~"
+                ],
+                "sha1": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+            }
+        ],
+        "name": "alice_in_wonderland_librivox",
+        "piece length": 524288,
+        "pieces": "sha1:5bb8f28c21c81adaa1c9d04e92a258e7b962e168"
+    },
+    "locale": "en",
+    "title": "alice_in_wonderland_librivox",
+    "url-list": [
+        "https://archive.org/download/",
+        "http://ia600707.us.archive.org/8/items/",
+        "/8/items/"
+    ]
+}

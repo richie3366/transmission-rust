@@ -1,0 +1,13 @@
+$ transmission-show -t ubuntu-20.04.4-desktop-amd64.iso.torrent
+exit code: 0
+--- stdout
+
+TRACKERS
+
+  Tier #1
+  https://torrent.ubuntu.com/announce
+
+  Tier #2
+  https://ipv6.torrent.ubuntu.com/announce
+
+

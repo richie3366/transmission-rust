@@ -1,0 +1,2 @@
+$ transmission-edit -r x
+exit code: 1

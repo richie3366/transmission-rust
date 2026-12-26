@@ -1,0 +1,17 @@
+$ transmission-edit perfect-pieces.torrent
+exit code: 1
+--- stdout
+Usage: transmission-edit [options] torrent-file(s)
+
+Options:
+ -h --help                Display this help page and exit
+ -a --add     <url>       Add a tracker's announce URL
+ -d --delete  <url>       Delete a tracker's announce URL
+ -r --replace <old> <new> Search and replace a substring in the announce URLs
+ -s --source  <source>    Set the source
+ -V --version             Show version number and exit
+
+--- stderr
+ERROR: Must specify -a, -d, -r or -s
+
+

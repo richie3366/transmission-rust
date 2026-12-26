@@ -1,0 +1,22 @@
+$ transmission-show --no-files bittorrent-v2-hybrid-test.torrent
+exit code: 0
+--- stdout
+Name: bittorrent-v1-v2-hybrid-test
+File: bittorrent-v2-hybrid-test.torrent
+
+GENERAL
+
+  Name: bittorrent-v1-v2-hybrid-test
+  Hash v1: 631a31dd0a46257d5078c0dee4e66e26f73e42ac
+  Hash v2: d8dd32ac93357c368556af3ac1d95c9d76bd0dff6fa9833ecdac3d53134efabb
+  Created by: libtorrent
+  Created on: Wed Jun 03 08:45:06 2020
+
+  Piece Count: 1715
+  Piece Size: 512 KiB
+  Total Size: 898.6 MB
+  Privacy: Public torrent
+
+TRACKERS
+
+

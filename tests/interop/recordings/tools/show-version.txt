@@ -1,0 +1,5 @@
+$ transmission-show -V
+exit code: 0
+--- stderr
+transmission-show 4.2.0-dev (hidden)
+

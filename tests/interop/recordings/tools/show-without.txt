@@ -1,0 +1,9 @@
+$ transmission-show -D -I -T ubuntu-20.04.4-desktop-amd64.iso.torrent
+exit code: 0
+--- stdout
+
+FILES
+
+  ubuntu-20.04.4-desktop-amd64.iso (3.38 GB)
+
+

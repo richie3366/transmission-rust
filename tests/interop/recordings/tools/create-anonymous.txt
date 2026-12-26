@@ -1,0 +1,19 @@
+$ transmission-create --anonymize -o=out.torrent -t http://a.example/announce file.bin
+exit code: 0
+--- stdout
+Creating torrent "out.torrent"
+1 file, 100 kB
+7 pieces, 16 KiB each
+ done!
+
+--- file out.torrent
+{
+    "announce": "http://a.example/announce",
+    "encoding": "UTF-8",
+    "info": {
+        "length": 100000,
+        "name": "file.bin",
+        "piece length": 16384,
+        "pieces": "sha1:2ad5a26846f83370cf682b953f441e02e9df7bee"
+    }
+}

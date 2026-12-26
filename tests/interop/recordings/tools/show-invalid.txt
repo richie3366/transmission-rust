@@ -1,0 +1,5 @@
+$ transmission-show dup-pieces-key.torrent
+exit code: 1
+--- stderr
+Error parsing torrent file 'dup-pieces-key.torrent': invalid duplicate 'pieces' (22)
+

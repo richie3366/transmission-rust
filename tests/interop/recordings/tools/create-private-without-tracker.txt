@@ -1,0 +1,5 @@
+$ transmission-create -p file.bin
+exit code: 1
+--- stderr
+ERROR: no trackers specified for a private torrent
+

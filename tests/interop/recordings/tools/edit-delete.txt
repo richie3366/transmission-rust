@@ -1,0 +1,28 @@
+$ transmission-edit -d https://torrent.ubuntu.com/announce ubuntu-20.04.4-desktop-amd64.iso.torrent
+exit code: 0
+--- stdout
+ubuntu-20.04.4-desktop-amd64.iso.torrent
+	Removed 'https://torrent.ubuntu.com/announce' from 'announce'
+	Removed 'https://torrent.ubuntu.com/announce' from 'announce-list' tier #1
+	No URLs left in tier #1... removing tier
+	Added 'https://ipv6.torrent.ubuntu.com/announce' to announce
+Changed 1 files
+
+--- file ubuntu-20.04.4-desktop-amd64.iso.torrent
+{
+    "announce": "https://ipv6.torrent.ubuntu.com/announce",
+    "announce-list": [
+        [
+            "https://ipv6.torrent.ubuntu.com/announce"
+        ]
+    ],
+    "comment": "Ubuntu CD releases.ubuntu.com",
+    "created by": "mktorrent 1.1",
+    "creation date": 1645734650,
+    "info": {
+        "length": 3379068928,
+        "name": "ubuntu-20.04.4-desktop-amd64.iso",
+        "piece length": 262144,
+        "pieces": "sha1:44b370d3f41d42d9c3eb74767c606f7ce2aaa8af"
+    }
+}

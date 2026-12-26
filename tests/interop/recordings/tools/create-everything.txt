@@ -1,0 +1,55 @@
+$ transmission-create -p -r SRC -c a comment -t http://a.example/announce -t http://b.example/announce -w http://w.example/ -s 32 -o out.torrent folder
+exit code: 0
+--- stdout
+Creating torrent "out.torrent"
+3 files, 70.01 kB
+3 pieces, 32 KiB each
+ done!
+
+--- file out.torrent
+{
+    "announce": "http://a.example/announce",
+    "announce-list": [
+        [
+            "http://a.example/announce"
+        ],
+        [
+            "http://b.example/announce"
+        ]
+    ],
+    "comment": "a comment",
+    "created by": "Transmission/4.2.0-dev (hidden)",
+    "creation date": "hidden",
+    "encoding": "UTF-8",
+    "info": {
+        "files": [
+            {
+                "length": 5,
+                "path": [
+                    "a.txt"
+                ]
+            },
+            {
+                "length": 6,
+                "path": [
+                    "B.txt"
+                ]
+            },
+            {
+                "length": 70000,
+                "path": [
+                    "sub",
+                    "c.bin"
+                ]
+            }
+        ],
+        "name": "folder",
+        "piece length": 32768,
+        "pieces": "sha1:37db614387a9aba871a0e4840f96671568bc031a",
+        "private": 1,
+        "source": "SRC"
+    },
+    "url-list": [
+        "http://w.example/"
+    ]
+}

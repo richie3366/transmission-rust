@@ -1,0 +1,2 @@
+$ transmission-create -o
+exit code: 1

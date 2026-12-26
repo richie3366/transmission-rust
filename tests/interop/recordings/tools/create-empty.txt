@@ -1,0 +1,9 @@
+$ transmission-create -o out.torrent empty.bin
+exit code: 1
+--- stdout
+WARNING: no trackers specified
+Creating torrent "out.torrent"
+1 file, 0 B
+0 pieces, 16 KiB each
+ ERROR: zero-length torrents are not allowed 2
+

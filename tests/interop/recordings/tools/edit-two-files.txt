@@ -1,0 +1,97 @@
+$ transmission-edit -a http://a.example/announce perfect-pieces.torrent unordered-info-dict.torrent
+exit code: 0
+--- stdout
+perfect-pieces.torrent
+	Added 'http://a.example/announce' to 'announce-list' tier #2
+unordered-info-dict.torrent
+	Added 'http://a.example/announce' to 'announce-list' tier #2
+Changed 2 files
+
+--- file perfect-pieces.torrent
+{
+    "announce": "https://example.com/announce",
+    "announce-list": [
+        [
+            "https://example.com/announce"
+        ],
+        [
+            "http://a.example/announce"
+        ]
+    ],
+    "checksum": "78d16df696e22610ab7c2e10a335a6b2543eaa8c10508a36b9760c69cdb3fb55",
+    "comment": "sample torrent",
+    "created by": "uTorrent/2040",
+    "creation date": 1317056433,
+    "encoding": "UTF-8",
+    "info": {
+        "files": [
+            {
+                "length": 8388608,
+                "path": [
+                    "file1.txt"
+                ]
+            },
+            {
+                "length": 8388608,
+                "path": [
+                    "file2.mkv"
+                ]
+            },
+            {
+                "length": 8388608,
+                "path": [
+                    "file3.nfo"
+                ]
+            }
+        ],
+        "name": "ThisIsMyTorrent",
+        "piece length": 4194304,
+        "pieces": "sha1:64cf072e72fa2158f9476c409778a21c96d5b87b",
+        "private": 1,
+        "source": "Example Tracker"
+    }
+}
+--- file unordered-info-dict.torrent
+{
+    "announce": "https://example.com/announce",
+    "announce-list": [
+        [
+            "https://example.com/announce"
+        ],
+        [
+            "http://a.example/announce"
+        ]
+    ],
+    "checksum": "78d16df696e22610ab7c2e10a335a6b2543eaa8c10508a36b9760c69cdb3fb55",
+    "comment": "sample torrent",
+    "created by": "uTorrent/2040",
+    "creation date": 1317056433,
+    "encoding": "UTF-8",
+    "info": {
+        "files": [
+            {
+                "length": 8388608,
+                "path": [
+                    "file1.txt"
+                ]
+            },
+            {
+                "length": 8388608,
+                "path": [
+                    "file2.mkv"
+                ]
+            },
+            {
+                "length": 8388608,
+                "path": [
+                    "file3.nfo"
+                ]
+            }
+        ],
+        "name": "ThisIsMyTorrent",
+        "piece length": 4194304,
+        "pieces": "sha1:64cf072e72fa2158f9476c409778a21c96d5b87b",
+        "private": 1,
+        "source": "Example Tracker"
+    }
+}

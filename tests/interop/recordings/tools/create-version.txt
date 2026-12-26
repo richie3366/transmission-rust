@@ -1,0 +1,5 @@
+$ transmission-create --version
+exit code: 0
+--- stderr
+transmission-create 4.2.0-dev (hidden)
+

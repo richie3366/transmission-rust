@@ -1,0 +1,18 @@
+[package]
+name = "transmission-create"
+description = "Creates torrent files"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+tr-base = { path = "../../crates/tr-base" }
+tr-cli = { path = "../../crates/tr-cli" }
+tr-fs = { path = "../../crates/tr-fs" }
+tr-getopt = { path = "../../crates/tr-getopt" }
+tr-metainfo = { path = "../../crates/tr-metainfo" }
+
+[lints]
+workspace = true

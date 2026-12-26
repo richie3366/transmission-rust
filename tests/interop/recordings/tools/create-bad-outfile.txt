@@ -1,0 +1,11 @@
+$ transmission-create -o missing/out.torrent file.bin
+exit code: 1
+--- stdout
+WARNING: no trackers specified
+Creating torrent "missing/out.torrent"
+1 file, 100 kB
+7 pieces, 16 KiB each
+ 
+--- stderr
+Couldn't save 'missing/out.torrent': No such file or directory (2)
+

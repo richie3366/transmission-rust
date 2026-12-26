@@ -1,0 +1,73 @@
+$ transmission-show gimp-2.10.32-1-arm64.dmg.torrent
+exit code: 0
+--- stdout
+Name: gimp-2.10.32-1-arm64.dmg
+File: gimp-2.10.32-1-arm64.dmg.torrent
+
+GENERAL
+
+  Name: gimp-2.10.32-1-arm64.dmg
+  Created by: Unknown
+  Created on: Unknown
+
+  Piece Count: 0
+  Piece Size: 0 B
+  Total Size: 0 B
+  Privacy: Public torrent
+
+TRACKERS
+
+  Tier #1
+  udp://tracker.opentrackr.org:1337/announce
+
+  Tier #2
+  udp://tracker.coppersurfer.tk:6969/announce
+
+  Tier #3
+  udp://tracker.leechers-paradise.org:6969/announce
+
+  Tier #4
+  udp://tracker.openbittorrent.com:80/announce
+
+  Tier #5
+  https://ashrise.com:443/phoenix/announce
+
+WEBSEEDS
+
+  https://ftp.acc.umu.se/pub/gimp/gimp/v2.10/macos/
+  https://ftp.cc.uoc.gr/mirrors/gimp/pub/gimp/v2.10/macos/
+  https://ftp.fau.de/gimp/gimp/v2.10/macos/
+  https://ftp.gwdg.de/pub/grafik/gimp-org/gimp/v2.10/macos/
+  https://ftp.icm.edu.pl/pub/graphics/gimp/gimp/v2.10/macos/
+  https://ftp.kr.freebsd.org/pub/gimp/pub/gimp/v2.10/macos/
+  https://ftp.lysator.liu.se/pub/gimp/gimp/v2.10/macos/
+  https://ftp.snt.utwente.nl/pub/software/gimp/gimp/v2.10/macos/
+  https://gimp.astra.in.ua/pub/gimp/v2.10/macos/
+  https://gimp.ip-connect.info/gimp/v2.10/macos/
+  https://gimp.ip-connect.vn.ua/gimp/v2.10/macos/
+  https://mirror.dogado.de/gimp/gimp/v2.10/macos/
+  https://mirror.edgeuno.net/gimp/pub/gimp/v2.10/macos/
+  https://mirror.fcix.net/gimp/gimp/v2.10/macos/
+  https://mirror.freedif.org/gimp/pub/gimp/v2.10/macos/
+  https://mirror.kumi.systems/gimp/pub/gimp/v2.10/macos/
+  https://mirror.metanet.ch/gimp/gimp/v2.10/macos/
+  https://mirror.nju.edu.cn/gimp/gimp/v2.10/macos/
+  https://mirror.surf/gimp/pub/gimp/v2.10/macos/
+  https://mirror.umd.edu/gimp/gimp/v2.10/macos/
+  https://mirror2.sandyriver.net/pub/software/gimp/pub/gimp/v2.10/macos/
+  https://mirrors.dotsrc.org/gimp/pub/gimp/v2.10/macos/
+  https://mirrors.gethosted.online/gimp/pub/gimp/v2.10/macos/
+  https://mirrors.ocf.berkeley.edu/gimp/pub/gimp/v2.10/macos/
+  https://mirrors.ukfast.co.uk/sites/gimp.org/pub/gimp/v2.10/macos/
+  https://mirrors.xmission.com/gimp/gimp/v2.10/macos/
+  https://paducahix.mm.fcix.net/gimp/gimp/v2.10/macos/
+  https://www-ftp.lip6.fr/pub/gimp/gimp/v2.10/macos/
+  https://www.gimp.ca/mirror/pub/gimp/v2.10/macos/
+  https://www.mirrorservice.org/sites/ftp.gimp.org/pub/gimp/v2.10/macos/
+  https://www.nic.funet.fi/pub/mirrors/ftp.gimp.org/pub/gimp/v2.10/macos/
+  https://download.gimp.org/gimp/v2.10/macos/
+
+FILES
+
+
+

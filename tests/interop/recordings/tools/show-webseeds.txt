@@ -1,0 +1,33 @@
+$ transmission-show webseed-getright-list.torrent
+exit code: 0
+--- stdout
+Name: hello
+File: webseed-getright-list.torrent
+
+GENERAL
+
+  Name: hello
+  Hash v1: 146e9ee0534797d39c457fa1f72621f867a4676e
+  Created by: buildtorrent/0.8
+  Created on: Thu Mar 03 04:40:05 2022
+
+  Piece Count: 1
+  Piece Size: 256 KiB
+  Total Size: 14 B
+  Privacy: Public torrent
+
+TRACKERS
+
+  Tier #1
+  http://www.example.com/announce
+
+WEBSEEDS
+
+  http://www.webseed-one.com/
+  http://webseed-two.com/
+
+FILES
+
+  hello/world (14 B)
+
+

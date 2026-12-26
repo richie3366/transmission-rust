@@ -1,0 +1,6 @@
+$ transmission-edit -d http://a.example/announce ubuntu-20.04.4-desktop-amd64.iso.torrent
+exit code: 0
+--- stdout
+ubuntu-20.04.4-desktop-amd64.iso.torrent
+Changed 0 files
+

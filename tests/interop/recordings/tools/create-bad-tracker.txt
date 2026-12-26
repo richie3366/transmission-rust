@@ -1,0 +1,21 @@
+$ transmission-create -t nonsense -o out.torrent file.bin
+exit code: 0
+--- stdout
+WARNING: no trackers specified
+Creating torrent "out.torrent"
+1 file, 100 kB
+7 pieces, 16 KiB each
+ done!
+
+--- file out.torrent
+{
+    "created by": "Transmission/4.2.0-dev (hidden)",
+    "creation date": "hidden",
+    "encoding": "UTF-8",
+    "info": {
+        "length": 100000,
+        "name": "file.bin",
+        "piece length": 16384,
+        "pieces": "sha1:2ad5a26846f83370cf682b953f441e02e9df7bee"
+    }
+}

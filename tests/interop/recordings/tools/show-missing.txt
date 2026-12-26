@@ -1,0 +1,5 @@
+$ transmission-show missing.torrent
+exit code: 1
+--- stderr
+Error parsing torrent file 'missing.torrent': No such file or directory (2)
+

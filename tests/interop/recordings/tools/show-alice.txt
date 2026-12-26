@@ -1,0 +1,146 @@
+$ transmission-show alice_in_wonderland_librivox_archive.torrent
+exit code: 0
+--- stdout
+Name: alice_in_wonderland_librivox
+File: alice_in_wonderland_librivox_archive.torrent
+
+GENERAL
+
+  Name: alice_in_wonderland_librivox
+  Hash v1: 55e5f8c36e7cb3208b164f31d3e0b28b0e687d04
+  Created by: ia_make_torrent
+  Created on: Wed Mar 02 21:41:04 2022
+
+  Comment: This content hosted at the Internet Archive at https://archive.org/details/alice_in_wonderland_librivox
+Files may have changed, which prevents torrents from downloading correctly or completely; please check for an updated torrent at https://archive.org/download/alice_in_wonderland_librivox/alice_in_wonderland_librivox_archive.torrent
+Note: retrieval usually requires a client that supports webseeding (GetRight style).
+Note: many Internet Archive torrents contain a 'pad file' directory. This directory and the files within it may be erased once retrieval completes.
+Note: the file alice_in_wonderland_librivox_meta.xml contains metadata about this torrent's contents.
+  Piece Count: 876
+  Piece Size: 512 KiB
+  Total Size: 458.8 MB
+  Privacy: Public torrent
+
+TRACKERS
+
+  Tier #1
+  http://bt1.archive.org:6969/announce
+
+  Tier #2
+  http://bt2.archive.org:6969/announce
+
+WEBSEEDS
+
+  https://archive.org/download/
+  http://ia600707.us.archive.org/8/items/
+
+FILES
+
+  alice_in_wonderland_librivox/AliceInWonderland_librivox.m4b (87.53 MB)
+  alice_in_wonderland_librivox/Alice_in_Wonderland.jpg (81.46 kB)
+  alice_in_wonderland_librivox/Alice_in_Wonderland.pdf (185.4 kB)
+  alice_in_wonderland_librivox/Alice_in_Wonderland_abbyy.gz (24.58 kB)
+  alice_in_wonderland_librivox/Alice_in_Wonderland_chocr.html.gz (22.53 kB)
+  alice_in_wonderland_librivox/Alice_in_Wonderland_djvu.txt (2.04 kB)
+  alice_in_wonderland_librivox/Alice_in_Wonderland_djvu.xml (28.14 kB)
+  alice_in_wonderland_librivox/Alice_in_Wonderland_hocr.html (56.94 kB)
+  alice_in_wonderland_librivox/Alice_in_Wonderland_hocr_pageindex.json.gz (40 B)
+  alice_in_wonderland_librivox/Alice_in_Wonderland_hocr_searchtext.txt.gz (943 B)
+  alice_in_wonderland_librivox/Alice_in_Wonderland_jp2.zip (1.50 MB)
+  alice_in_wonderland_librivox/Alice_in_Wonderland_page_numbers.json (136 B)
+  alice_in_wonderland_librivox/Alice_in_Wonderland_scandata.xml (538 B)
+  alice_in_wonderland_librivox/Alice_in_Wonderland_thumb.jpg (26.99 kB)
+  alice_in_wonderland_librivox/__ia_thumb.jpg (16.56 kB)
+  alice_in_wonderland_librivox/alice_in_wonderland_librivox.json (13.74 kB)
+  alice_in_wonderland_librivox/alice_in_wonderland_librivox.storj-store.trigger (0 B)
+  alice_in_wonderland_librivox/alice_in_wonderland_librivox_128kb.m3u (984 B)
+  alice_in_wonderland_librivox/alice_in_wonderland_librivox_64kb.m3u (1.04 kB)
+  alice_in_wonderland_librivox/alice_in_wonderland_librivox_meta.sqlite (20.48 kB)
+  alice_in_wonderland_librivox/alice_in_wonderland_librivox_meta.xml (2.81 kB)
+  alice_in_wonderland_librivox/history/files/alice_in_wonderland_librivox.storj-store.trigger.~1~ (0 B)
+  alice_in_wonderland_librivox/wonderland_ch_01.mp3 (10.25 MB)
+  alice_in_wonderland_librivox/wonderland_ch_01.ogg (7.51 MB)
+  alice_in_wonderland_librivox/wonderland_ch_01.png (10.78 kB)
+  alice_in_wonderland_librivox/wonderland_ch_01_64kb.mp3 (5.12 MB)
+  alice_in_wonderland_librivox/wonderland_ch_01_esshigh.json.gz (1.98 kB)
+  alice_in_wonderland_librivox/wonderland_ch_01_esslow.json.gz (29.26 kB)
+  alice_in_wonderland_librivox/wonderland_ch_01_spectrogram.png (234.0 kB)
+  alice_in_wonderland_librivox/wonderland_ch_02.mp3 (11.77 MB)
+  alice_in_wonderland_librivox/wonderland_ch_02.ogg (5.15 MB)
+  alice_in_wonderland_librivox/wonderland_ch_02.png (10.96 kB)
+  alice_in_wonderland_librivox/wonderland_ch_02_64kb.mp3 (5.89 MB)
+  alice_in_wonderland_librivox/wonderland_ch_02_esshigh.json.gz (1.98 kB)
+  alice_in_wonderland_librivox/wonderland_ch_02_esslow.json.gz (30.29 kB)
+  alice_in_wonderland_librivox/wonderland_ch_02_spectrogram.png (326.2 kB)
+  alice_in_wonderland_librivox/wonderland_ch_03.mp3 (17.02 MB)
+  alice_in_wonderland_librivox/wonderland_ch_03.ogg (12.05 MB)
+  alice_in_wonderland_librivox/wonderland_ch_03.png (8.72 kB)
+  alice_in_wonderland_librivox/wonderland_ch_03_64kb.mp3 (8.51 MB)
+  alice_in_wonderland_librivox/wonderland_ch_03_esshigh.json.gz (1.97 kB)
+  alice_in_wonderland_librivox/wonderland_ch_03_esslow.json.gz (34.11 kB)
+  alice_in_wonderland_librivox/wonderland_ch_03_spectrogram.png (218.3 kB)
+  alice_in_wonderland_librivox/wonderland_ch_04.mp3 (19.09 MB)
+  alice_in_wonderland_librivox/wonderland_ch_04.ogg (9.88 MB)
+  alice_in_wonderland_librivox/wonderland_ch_04.png (6.05 kB)
+  alice_in_wonderland_librivox/wonderland_ch_04_64kb.mp3 (9.54 MB)
+  alice_in_wonderland_librivox/wonderland_ch_04_esshigh.json.gz (1.97 kB)
+  alice_in_wonderland_librivox/wonderland_ch_04_esslow.json.gz (36.15 kB)
+  alice_in_wonderland_librivox/wonderland_ch_04_spectrogram.png (282.1 kB)
+  alice_in_wonderland_librivox/wonderland_ch_05.mp3 (12.95 MB)
+  alice_in_wonderland_librivox/wonderland_ch_05.ogg (7.47 MB)
+  alice_in_wonderland_librivox/wonderland_ch_05.png (12.06 kB)
+  alice_in_wonderland_librivox/wonderland_ch_05_64kb.mp3 (6.47 MB)
+  alice_in_wonderland_librivox/wonderland_ch_05_esshigh.json.gz (1.96 kB)
+  alice_in_wonderland_librivox/wonderland_ch_05_esslow.json.gz (31.05 kB)
+  alice_in_wonderland_librivox/wonderland_ch_05_spectrogram.png (304.1 kB)
+  alice_in_wonderland_librivox/wonderland_ch_06.mp3 (12.41 MB)
+  alice_in_wonderland_librivox/wonderland_ch_06.ogg (7.15 MB)
+  alice_in_wonderland_librivox/wonderland_ch_06.png (11.38 kB)
+  alice_in_wonderland_librivox/wonderland_ch_06_64kb.mp3 (6.21 MB)
+  alice_in_wonderland_librivox/wonderland_ch_06_esshigh.json.gz (1.94 kB)
+  alice_in_wonderland_librivox/wonderland_ch_06_esslow.json.gz (30.30 kB)
+  alice_in_wonderland_librivox/wonderland_ch_06_spectrogram.png (288.6 kB)
+  alice_in_wonderland_librivox/wonderland_ch_07.mp3 (16.74 MB)
+  alice_in_wonderland_librivox/wonderland_ch_07.ogg (10.51 MB)
+  alice_in_wonderland_librivox/wonderland_ch_07.png (8.18 kB)
+  alice_in_wonderland_librivox/wonderland_ch_07_64kb.mp3 (8.37 MB)
+  alice_in_wonderland_librivox/wonderland_ch_07_esshigh.json.gz (1.96 kB)
+  alice_in_wonderland_librivox/wonderland_ch_07_esslow.json.gz (33.99 kB)
+  alice_in_wonderland_librivox/wonderland_ch_07_spectrogram.png (233.7 kB)
+  alice_in_wonderland_librivox/wonderland_ch_08.mp3 (12.78 MB)
+  alice_in_wonderland_librivox/wonderland_ch_08.ogg (9.31 MB)
+  alice_in_wonderland_librivox/wonderland_ch_08.png (11.47 kB)
+  alice_in_wonderland_librivox/wonderland_ch_08_64kb.mp3 (6.39 MB)
+  alice_in_wonderland_librivox/wonderland_ch_08_esshigh.json.gz (1.97 kB)
+  alice_in_wonderland_librivox/wonderland_ch_08_esslow.json.gz (31.96 kB)
+  alice_in_wonderland_librivox/wonderland_ch_08_spectrogram.png (233.6 kB)
+  alice_in_wonderland_librivox/wonderland_ch_09.mp3 (14.53 MB)
+  alice_in_wonderland_librivox/wonderland_ch_09.ogg (8.06 MB)
+  alice_in_wonderland_librivox/wonderland_ch_09.png (9.44 kB)
+  alice_in_wonderland_librivox/wonderland_ch_09_64kb.mp3 (7.26 MB)
+  alice_in_wonderland_librivox/wonderland_ch_09_esshigh.json.gz (1.95 kB)
+  alice_in_wonderland_librivox/wonderland_ch_09_esslow.json.gz (32.30 kB)
+  alice_in_wonderland_librivox/wonderland_ch_09_spectrogram.png (282.9 kB)
+  alice_in_wonderland_librivox/wonderland_ch_10.mp3 (21.89 MB)
+  alice_in_wonderland_librivox/wonderland_ch_10.ogg (15.23 MB)
+  alice_in_wonderland_librivox/wonderland_ch_10.png (8.80 kB)
+  alice_in_wonderland_librivox/wonderland_ch_10_64kb.mp3 (10.95 MB)
+  alice_in_wonderland_librivox/wonderland_ch_10_esshigh.json.gz (1.97 kB)
+  alice_in_wonderland_librivox/wonderland_ch_10_esslow.json.gz (37.06 kB)
+  alice_in_wonderland_librivox/wonderland_ch_10_spectrogram.png (221.3 kB)
+  alice_in_wonderland_librivox/wonderland_ch_11.mp3 (9.92 MB)
+  alice_in_wonderland_librivox/wonderland_ch_11.ogg (7.68 MB)
+  alice_in_wonderland_librivox/wonderland_ch_11.png (7.14 kB)
+  alice_in_wonderland_librivox/wonderland_ch_11_64kb.mp3 (4.96 MB)
+  alice_in_wonderland_librivox/wonderland_ch_11_esshigh.json.gz (1.96 kB)
+  alice_in_wonderland_librivox/wonderland_ch_11_esslow.json.gz (28.69 kB)
+  alice_in_wonderland_librivox/wonderland_ch_11_spectrogram.png (229.5 kB)
+  alice_in_wonderland_librivox/wonderland_ch_12.mp3 (12.36 MB)
+  alice_in_wonderland_librivox/wonderland_ch_12.ogg (8.07 MB)
+  alice_in_wonderland_librivox/wonderland_ch_12.png (11.07 kB)
+  alice_in_wonderland_librivox/wonderland_ch_12_64kb.mp3 (6.18 MB)
+  alice_in_wonderland_librivox/wonderland_ch_12_esshigh.json.gz (1.98 kB)
+  alice_in_wonderland_librivox/wonderland_ch_12_esslow.json.gz (30.98 kB)
+  alice_in_wonderland_librivox/wonderland_ch_12_spectrogram.png (235.6 kB)
+
+

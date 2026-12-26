@@ -1,0 +1,5 @@
+$ transmission-edit -V
+exit code: 0
+--- stderr
+transmission-edit 4.2.0-dev (hidden)
+

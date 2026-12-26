@@ -1,0 +1,5 @@
+$ transmission-show -m ubuntu-20.04.4-desktop-amd64.iso.torrent
+exit code: 0
+--- stdout
+magnet:?xt=urn:btih:f09c8d0884590088f4004e010a928f8b6178c2fd&dn=ubuntu-20.04.4-desktop-amd64.iso&tr=https%3A%2F%2Ftorrent.ubuntu.com%2Fannounce&tr=https%3A%2F%2Fipv6.torrent.ubuntu.com%2Fannounce
+

@@ -1,0 +1,9 @@
+$ transmission-create missing
+exit code: 1
+--- stdout
+WARNING: no trackers specified
+Creating torrent "$DIR/missing.torrent"
+
+--- stderr
+ERROR: Cannot find specified input file or directory.
+

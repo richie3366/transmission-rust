@@ -1,0 +1,41 @@
+$ transmission-create folder -o out.torrent
+exit code: 0
+--- stdout
+WARNING: no trackers specified
+Creating torrent "out.torrent"
+3 files, 70.01 kB
+5 pieces, 16 KiB each
+ done!
+
+--- file out.torrent
+{
+    "created by": "Transmission/4.2.0-dev (hidden)",
+    "creation date": "hidden",
+    "encoding": "UTF-8",
+    "info": {
+        "files": [
+            {
+                "length": 5,
+                "path": [
+                    "a.txt"
+                ]
+            },
+            {
+                "length": 6,
+                "path": [
+                    "B.txt"
+                ]
+            },
+            {
+                "length": 70000,
+                "path": [
+                    "sub",
+                    "c.bin"
+                ]
+            }
+        ],
+        "name": "folder",
+        "piece length": 16384,
+        "pieces": "sha1:9f3190e84936192d081738571ba62f11cdd2f950"
+    }
+}

@@ -1,0 +1,23 @@
+$ transmission-create 
+exit code: 1
+--- stdout
+Usage: transmission-create [options] <file|directory>
+
+Options:
+ -h --help                Display this help page and exit
+ -p --private             Allow this torrent to only be used with the specified
+                          tracker(s)
+ -r --source    <source>  Set the source for private trackers
+ -o --outfile   <file>    Save the generated .torrent to this filename
+ -s --piecesize <KiB>     Set the piece size in KiB, overriding the preferred
+                          default
+ -c --comment   <comment> Add a comment
+ -t --tracker   <url>     Add a tracker's announce URL
+ -w --webseed   <url>     Add a webseed URL
+    --anonymize           Omit "Creation date" and "Created by" info
+ -V --version             Show version number and exit
+
+--- stderr
+ERROR: No input file or directory specified.
+
+

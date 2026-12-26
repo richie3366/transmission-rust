@@ -16,3 +16,6 @@ Each entry is a deliberate change in behaviour. Anything else that differs is a 
 | Reading files | Reading past the end of a file that is too short counts as success | It is an error |
 | Watch folder | A file name is ignored forever after one file with that name was added | The name can be used again once the file is gone |
 | Scripts | Finished child processes of the whole program are collected, including those of other libraries | Only the script's own process is collected |
+| Error messages | Messages about invalid data end with an error number that depends on the system | They have no number. Messages from the system itself still have one |
+| `transmission-edit` | With several actions at once, an earlier change is lost if a later action changes nothing | Every change is saved |
+| `transmission-edit` | Files that cannot be saved are counted as changed, without a message | The error is shown |

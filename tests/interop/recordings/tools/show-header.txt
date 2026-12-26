@@ -1,0 +1,8 @@
+$ transmission-show -d ubuntu-20.04.4-desktop-amd64.iso.torrent
+exit code: 0
+--- stdout
+Name: ubuntu-20.04.4-desktop-amd64.iso
+File: ubuntu-20.04.4-desktop-amd64.iso.torrent
+
+
+

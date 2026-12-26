@@ -1,0 +1,18 @@
+[package]
+name = "transmission-show"
+description = "Shows what is in a torrent file"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+jiff = "0.2"
+tr-base = { path = "../../crates/tr-base" }
+tr-cli = { path = "../../crates/tr-cli" }
+tr-getopt = { path = "../../crates/tr-getopt" }
+tr-metainfo = { path = "../../crates/tr-metainfo" }
+
+[lints]
+workspace = true

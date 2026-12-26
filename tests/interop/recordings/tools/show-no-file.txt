@@ -1,0 +1,26 @@
+$ transmission-show 
+exit code: 1
+--- stdout
+Usage: transmission-show [options] <torrent-file>
+
+Options:
+ -h --help         Display this help page and exit
+ -d --header       Show only header section
+ -i --info         Show only info section
+ -t --trackers     Show only trackers section
+ -f --files        Show only file list
+ -D --no-header    Do not show header section
+ -I --no-info      Do not show info section
+ -T --no-trackers  Do not show trackers section
+ -F --no-files     Do not show files section
+ -b --bytes        Show file sizes in bytes
+ -m --magnet       Give a magnet link for the specified torrent
+ -s --scrape       Ask the torrent's trackers how many peers are in the
+                   torrent's swarm
+ -u --unsorted     Do not sort files by name
+ -V --version      Show version number and exit
+
+--- stderr
+ERROR: No torrent file specified.
+
+

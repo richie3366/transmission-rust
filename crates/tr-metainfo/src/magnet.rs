@@ -77,6 +77,11 @@ impl Magnet {
         to_hex(&self.info_hash)
     }
 
+    #[must_use]
+    pub fn info_hash_v2_string(&self) -> Option<String> {
+        self.info_hash_v2.map(|hash| to_hex(&hash))
+    }
+
     /// Adds a webseed unless its URL is invalid or already listed.
     pub fn add_webseed(&mut self, url: &str) {
         if is_valid(url) && !self.webseeds.iter().any(|item| item == url) {

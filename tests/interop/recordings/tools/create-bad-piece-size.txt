@@ -1,0 +1,9 @@
+$ transmission-create -s 5 file.bin
+exit code: 1
+--- stdout
+WARNING: no trackers specified
+Creating torrent "$DIR/file.bin.torrent"
+
+--- stderr
+ERROR: piece size must be at least 16 KiB and must be a power of two.
+

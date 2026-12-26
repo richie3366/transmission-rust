@@ -1,0 +1,33 @@
+$ transmission-create -o out.torrent odd
+exit code: 0
+--- stdout
+WARNING: no trackers specified
+Creating torrent "out.torrent"
+1 file, 3 B
+1 piece, 16 KiB
+ done!
+
+--- stderr
+WARNING
+filename "odd/COM1.txt" may not be portable on all systems.
+consider "odd/_COM1.txt" instead.
+
+--- file out.torrent
+{
+    "created by": "Transmission/4.2.0-dev (hidden)",
+    "creation date": "hidden",
+    "encoding": "UTF-8",
+    "info": {
+        "files": [
+            {
+                "length": 3,
+                "path": [
+                    "COM1.txt"
+                ]
+            }
+        ],
+        "name": "odd",
+        "piece length": 16384,
+        "pieces": "sha1:2997551107b25542436c70294f5e21bc94e44ef0"
+    }
+}
