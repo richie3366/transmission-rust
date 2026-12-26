@@ -23,6 +23,15 @@ pub struct MetadataDownload {
     missing: VecDeque<Missing>,
 }
 
+fn checked_size(size: i64) -> Option<usize> {
+    usize::try_from(size).ok().filter(|size| (1..=MAX_LEN).contains(size))
+}
+
+#[must_use]
+pub fn is_valid_size(size: i64) -> bool {
+    checked_size(size).is_some()
+}
+
 /// Returns one piece of a complete description.
 #[must_use]
 pub fn piece_of(info_dict: &[u8], piece: i64) -> Option<&[u8]> {
@@ -33,7 +42,7 @@ impl MetadataDownload {
     /// Returns `None` if the size cannot be right.
     #[must_use]
     pub fn new(size: i64) -> Option<Self> {
-        let size = usize::try_from(size).ok().filter(|size| (1..=MAX_LEN).contains(size))?;
+        let size = checked_size(size)?;
         let piece_count = size.div_ceil(PIECE_LEN);
         let missing = (0..piece_count).map(|piece| Missing { piece, requested_at: None });
         Some(Self { data: vec![0; size], piece_count, missing: missing.collect() })

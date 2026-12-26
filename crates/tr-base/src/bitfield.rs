@@ -36,6 +36,18 @@ fn count_ones(bytes: &[u8]) -> usize {
     bytes.iter().map(|byte| byte.count_ones() as usize).sum()
 }
 
+/// The way of storing does not matter.
+impl PartialEq for Bitfield {
+    fn eq(&self, other: &Self) -> bool {
+        self.len == other.len
+            && self.has_all() == other.has_all()
+            && self.true_count == other.true_count
+            && self.to_bytes() == other.to_bytes()
+    }
+}
+
+impl Eq for Bitfield {}
+
 impl Bitfield {
     #[must_use]
     pub fn new(len: usize) -> Self {

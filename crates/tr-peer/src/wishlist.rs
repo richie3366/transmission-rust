@@ -246,17 +246,6 @@ impl Wishlist {
         }
     }
 
-    /// Like [`Self::on_request_ended`], for all requests to a peer.
-    pub fn on_requests_ended(&mut self, requests: &Bitfield) {
-        if requests.has_none() {
-            return;
-        }
-        for candidate in self.candidates.values_mut() {
-            candidate.taken.retain(|&block| !requests.test(block as usize));
-        }
-        self.sort();
-    }
-
     pub fn on_peer_got_piece(&mut self, piece: PieceIndex) {
         self.update(piece, |candidate| candidate.replication += 1);
     }
@@ -266,9 +255,8 @@ impl Wishlist {
         self.change_replication(pieces, |replication| *replication += 1);
     }
 
-    pub fn on_peer_gone(&mut self, pieces: &Bitfield, requests: &Bitfield) {
+    pub fn on_peer_gone(&mut self, pieces: &Bitfield) {
         self.change_replication(pieces, |replication| *replication = replication.saturating_sub(1));
-        self.on_requests_ended(requests);
     }
 
     fn change_replication(&mut self, pieces: &Bitfield, change: impl Fn(&mut usize)) {
@@ -421,7 +409,7 @@ mod tests {
         assert_eq!(wishlist.next(1000, |_| true), [10..50, 60..190, 210..300]);
         wishlist.on_request_ended(5);
         assert_eq!(wishlist.next(1000, |_| true), [5..6, 10..50, 60..190, 210..300]);
-        wishlist.on_requests_ended(&all(300, |block| (195..205).contains(&block)));
+        (195..205).for_each(|block| wishlist.on_request_ended(block));
         assert_eq!(wishlist.next(1000, |_| true), [5..6, 10..50, 60..190, 195..205, 210..300]);
         torrent.complete(&mut wishlist, 0);
         assert_eq!(wishlist.next(1000, |_| true), [100..190, 195..205, 210..300]);
@@ -451,7 +439,7 @@ mod tests {
             // The order follows requests, blocks and refusals.
             wishlist.on_requested(200..295);
             assert_eq!(shares(&wishlist, 5), [0, 0, 5]);
-            wishlist.on_requests_ended(&all(300, |block| block >= 200));
+            (200..300).for_each(|block| wishlist.on_request_ended(block));
             torrent.receive(&mut wishlist, 180..195);
             assert_eq!(shares(&wishlist, 5), [0, 5, 0]);
         }
@@ -473,7 +461,7 @@ mod tests {
             }
             assert_eq!(shares(&wishlist, 110), [10, 100, 0]);
             for _ in 0..3 {
-                wishlist.on_peer_gone(&all(3, |piece| piece == 0), &Bitfield::new(300));
+                wishlist.on_peer_gone(&all(3, |piece| piece == 0));
             }
             assert_eq!(shares(&wishlist, 110), [100, 10, 0]);
             // A seed changes nothing.

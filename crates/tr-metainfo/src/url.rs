@@ -153,6 +153,13 @@ pub fn percent_encode(bytes: &[u8]) -> String {
     encode(bytes, false)
 }
 
+/// Escapes the names in a path, and keeps the slashes between them.
+#[must_use]
+pub fn percent_encode_path(path: &str) -> String {
+    let names: Vec<_> = path.split('/').map(|name| percent_encode(name.as_bytes())).collect();
+    names.join("/")
+}
+
 /// Escapes only what is never allowed in a URL, so a URL stays a URL.
 #[must_use]
 pub fn percent_encode_url(url: &str) -> String {

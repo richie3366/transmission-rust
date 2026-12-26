@@ -1924,9 +1924,11 @@ dependencies = [
 name = "tr-peer"
 version = "4.2.0-dev"
 dependencies = [
+ "log",
  "thiserror",
  "tr-base",
  "tr-crypto",
+ "tr-metainfo",
  "tr-variant",
 ]
 

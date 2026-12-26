@@ -39,3 +39,10 @@ Each entry is a deliberate change in behaviour. Anything else that differs is a 
 | Trackers | If a UDP tracker does not answer over IPv6, its answers over IPv4 are lost too | Both are independent |
 | Trackers | A torrent that its tracker no longer knows shows as queued for an announcement forever | It shows as inactive |
 | `transmission-show` | `--scrape` always prints `error parsing scrape response` | It prints the number of peers |
+| Peers | Keepalive messages are never sent, so quiet connections are closed by the peer | They are sent after 100 seconds of silence |
+| Peers | A message may claim any length, and memory is used for it | Messages over 1 MiB end the connection, except for bitfields of huge torrents |
+| Peers | A cancelled request for a block that belongs to two pieces names a wrong length, so the peer ignores it | Both parts are cancelled |
+| Magnet links | Pieces that peers announce before the torrent's description arrives are forgotten | They are remembered |
+| Web seeds | `?`, `#` and `%` in file names are not escaped, so such files cannot be fetched | They are escaped |
+| Web seeds | Blocks that a banned web seed was fetching are never requested from others | They are requested again |
+| Web seeds | An empty answer is requested again without end | It counts as a failure |
