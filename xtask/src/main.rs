@@ -2,14 +2,13 @@
 
 use std::process::ExitCode;
 
-use tr_interop::root;
 use tr_interop::tools::{CASES, recording_path, run};
+use tr_interop::{cpp_program, root};
 
 /// Runs the C++ tools and saves what they do.
 fn record() -> std::io::Result<()> {
-    let folder = root().join("build/cpp/utils");
     for case in CASES {
-        let text = run(case, &|name| folder.join(name));
+        let text = run(case, &cpp_program);
         std::fs::write(recording_path(case.name), text)?;
     }
     println!("recorded {} scenarios", CASES.len());

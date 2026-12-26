@@ -33,7 +33,7 @@ macro_rules! err {
 /// A program's name and help text.
 pub struct Program<T: 'static> {
     pub name: &'static str,
-    /// The first line of the help page.
+    /// The start of the help page. `{version}` stands for the version.
     pub usage: &'static str,
     pub options: &'static [Opt<T>],
 }
@@ -44,8 +44,14 @@ impl<T: Copy> Program<T> {
     /// Prints the help page and exits if it was asked for.
     #[must_use]
     pub fn start(&self) -> Vec<String> {
-        locale::init();
         logger::init();
+        self.start_without_logger()
+    }
+
+    /// Like [`Self::start`], for programs with a logger of their own.
+    #[must_use]
+    pub fn start_without_logger(&self) -> Vec<String> {
+        locale::init();
         let args: Vec<_> =
             std::env::args_os().skip(1).map(|arg| arg.to_string_lossy().into_owned()).collect();
         if wants_help(&args) {
@@ -56,7 +62,7 @@ impl<T: Copy> Program<T> {
     }
 
     pub fn print_usage(&self) {
-        write_out(&usage(self.usage, self.options));
+        write_out(&usage(&self.usage.replace("{version}", &long_version()), self.options));
     }
 
     pub fn show_version(&self) -> ExitCode {

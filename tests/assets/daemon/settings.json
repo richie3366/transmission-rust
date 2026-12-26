@@ -1,0 +1,15 @@
+{
+    "alt-speed-down": 77,
+    "bind-address-ipv4": "0.0.0.0",
+    "custom-key": "kept",
+    "download-dir": "/data",
+    "encryption": 1,
+    "idle-seeding-limit": 40,
+    "message-level": 2,
+    "peer-port": 12345,
+    "preferred_transports": ["utp", "tcp"],
+    "rpc-host-whitelist": "a.example",
+    "rpc-password": "{71ad7d2f2f1ea6ed2dbdfa9a1ce1ca3a5b4d8ab9TpC4rTT2",
+    "umask": 18,
+    "watch-dir": "/watch"
+}

@@ -5,7 +5,8 @@ set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
 docker image inspect tr-linux >/dev/null 2>&1 ||
     docker build -t tr-linux "$root/tools/linux"
-exec docker run --rm \
+# `--init` collects background processes that have ended, as every real system does.
+exec docker run --rm --init \
     -v "$root":/src:ro \
     -v tr-linux-target:/target -v tr-linux-registry:/usr/local/cargo/registry \
     -e CARGO_TARGET_DIR=/target -e CARGO_TERM_COLOR=never \

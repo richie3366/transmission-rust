@@ -1121,6 +1121,14 @@ impl Session {
         count
     }
 
+    /// Reads the blocklists again, for example after somebody has changed the files.
+    pub fn reload_blocklists(&mut self) {
+        let is_enabled = self.session_settings().blocklist_enabled;
+        self.core.shared.blocklists =
+            Blocklists::load(&self.core.shared.folders.blocklists, is_enabled);
+        self.on_blocklists_changed();
+    }
+
     #[must_use]
     pub fn blocklist_rule_count(&self) -> usize {
         self.core.shared.blocklists.rule_count()

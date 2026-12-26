@@ -45,6 +45,10 @@ const fn edit(name: &'static str, args: &'static [&'static str], asset: &'static
     case(name, "transmission-edit", args, asset)
 }
 
+const fn daemon(name: &'static str, args: &'static [&'static str]) -> Case {
+    case(name, "transmission-daemon", args, &["daemon/settings.json"])
+}
+
 const ALICE: &[&str] = &["alice_in_wonderland_librivox_archive.torrent"];
 const HYBRID: &[&str] = &["show/bittorrent-v2-hybrid-test.torrent"];
 const UBUNTU: &[&str] = &["ubuntu-20.04.4-desktop-amd64.iso.torrent"];
@@ -163,6 +167,117 @@ pub const CASES: &[Case] = &[
         ],
         UBUNTU,
     ),
+    daemon("daemon-help", &["-h"]),
+    daemon("daemon-version", &["-V"]),
+    daemon("daemon-unexpected", &["nonsense"]),
+    daemon("daemon-missing-argument", &["-g"]),
+    daemon("daemon-defaults", &["-g", "missing", "-d"]),
+    daemon("daemon-saved-settings", &["-g", ".", "--dump-settings"]),
+    daemon(
+        "daemon-switches-on",
+        &[
+            "-g",
+            ".",
+            "-d",
+            "-b",
+            "-c",
+            "w",
+            "--incomplete-dir",
+            "i",
+            "--default-trackers",
+            A,
+            "-t",
+            "-u",
+            "me",
+            "-v",
+            "secret",
+            "-w",
+            "d",
+            "--paused",
+            "-o",
+            "-y",
+            "-m",
+            "-er",
+            "-gsr",
+            "1.25",
+            "-seq",
+            "-x",
+            "p",
+            "--utp",
+        ],
+    ),
+    daemon(
+        "daemon-switches-off",
+        &[
+            "-g",
+            ".",
+            "-d",
+            "-B",
+            "-C",
+            "--no-incomplete-dir",
+            "-T",
+            "-O",
+            "-Y",
+            "-M",
+            "-et",
+            "-GSR",
+            "-SEQ",
+            "--no-utp",
+        ],
+    ),
+    daemon(
+        "daemon-values",
+        &[
+            "-g",
+            ".",
+            "-d",
+            "-a",
+            "10.*",
+            "-p",
+            "99",
+            "-P",
+            "88",
+            "-L",
+            "7",
+            "-l",
+            "6",
+            "-i",
+            "127.0.0.1",
+            "-I",
+            "::1",
+            "-r",
+            "unix:/s",
+            "--log-level",
+            "trace",
+            "--preferred-transports",
+            "tcp,utp",
+            "-ep",
+        ],
+    ),
+    daemon(
+        "daemon-invalid-values",
+        &[
+            "-g",
+            ".",
+            "-d",
+            "-p",
+            "x",
+            "-P",
+            "99999",
+            "-L",
+            "-1",
+            "-l",
+            "9x",
+            "-gsr",
+            "x",
+            "--log-level",
+            "loud",
+            "--preferred-transports",
+            "",
+        ],
+    ),
+    daemon("daemon-old-log-levels", &["-g", ".", "-d", "--log-debug", "--log-info", "--log-error"]),
+    daemon("daemon-bad-log-file", &["-g", ".", "-d", "-e", "missing/log"]),
 ];
 
 /// Creates the files that every scenario can use.
@@ -281,6 +396,8 @@ pub fn run(case: &Case, programs: &dyn Fn(&str) -> PathBuf) -> String {
         .current_dir(&folder)
         .env("TZ", "UTC")
         .env("HOME", &folder)
+        .env_remove("XDG_CONFIG_HOME")
+        .env_remove("TRANSMISSION_HOME")
         .env("LC_ALL", case.locale.unwrap_or("C"))
         .output()
         .expect("run program");

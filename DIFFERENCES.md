@@ -63,3 +63,6 @@ Each entry is a deliberate change in behaviour. Anything else that differs is a 
 | RPC | Changing the limits or priority of a torrent does not make it "recently active", so other clients do not notice | It does |
 | RPC | `torrent_set` stops at the first problem, although some values are still changed | All values without a problem are changed, and the first problem is reported |
 | RPC | Error pages contain the requested address as it was sent, including HTML | It is escaped |
+| `transmission-daemon` | It accepts clients before its torrents are loaded, so they can see an empty list for a moment | It loads the torrents first |
+| `transmission-daemon` | On Windows, nothing is shown if it can neither run as a service nor in a console | The error is shown |
+| `transmission-daemon` | Log lines name the C++ source file, and critical errors are marked `CRT` | They name the Rust source file. Critical errors are marked `ERR` like others |

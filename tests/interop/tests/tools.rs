@@ -1,29 +1,14 @@
 //! Compares the command-line tools with recordings of the C++ version.
 
-use std::path::PathBuf;
 use std::process::Command;
 
-use tr_interop::root;
 use tr_interop::tools::{CASES, recording_path, run};
-
-/// Builds the programs and returns the folder they are in.
-fn build() -> PathBuf {
-    let status = Command::new(env!("CARGO"))
-        .args(["build", "--quiet", "--locked", "--bins"])
-        .args(["-p", "transmission-create", "-p", "transmission-edit", "-p", "transmission-show"])
-        .current_dir(root())
-        .status()
-        .expect("run cargo");
-    assert!(status.success());
-    let target =
-        std::env::var_os("CARGO_TARGET_DIR").map_or_else(|| root().join("target"), Into::into);
-    target.join("debug")
-}
+use tr_interop::{build_programs, root};
 
 /// The C++ project's own expected output for `transmission-show`.
 #[test]
 fn show_matches_the_golden_files() {
-    let program = build().join("transmission-show").with_extension(std::env::consts::EXE_EXTENSION);
+    let program = build_programs()("transmission-show");
     let assets = root().join("tests/assets/show");
     let folder = tempfile::tempdir().expect("temporary folder");
     std::fs::create_dir(folder.path().join("assets")).expect("create folder");
@@ -53,8 +38,7 @@ fn show_matches_the_golden_files() {
 
 #[test]
 fn tools_match_the_recordings() {
-    let folder = build();
-    let programs = |name: &str| folder.join(name).with_extension(std::env::consts::EXE_EXTENSION);
+    let programs = build_programs();
     let mut failures = Vec::new();
     for case in CASES {
         if case.locale.is_some() && !cfg!(target_os = "macos") {

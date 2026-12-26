@@ -1,0 +1,5 @@
+$ transmission-daemon -V
+exit code: 0
+--- stderr
+transmission-daemon 4.2.0-dev (hidden)
+
