@@ -97,11 +97,16 @@ pub trait Host: connection::Torrent {
     /// Takes the torrent's description from peers. Returns whether it is the right one.
     fn receive_info_dict(&mut self, info_dict: &[u8]) -> bool;
 
-    /// Reads a part of a piece that was checked.
-    fn read_block(&mut self, request: &BlockRequest) -> Option<Vec<u8>>;
-    /// Stores a block. Returns the pieces that it has completed. The blocks of those that are bad
-    /// count as missing again.
-    fn receive_block(&mut self, block: BlockIndex, data: &[u8]) -> Vec<CheckedPiece>;
+    /// Whether the files can be read and written now. They cannot while they are moved.
+    fn can_use_files(&self) -> bool;
+    /// Whether the disk keeps up with what arrives.
+    fn accepts_data(&self) -> bool;
+    /// Begins to read a part of a piece that we have. The result goes to
+    /// [`Swarm::on_block_read`].
+    fn read_block(&mut self, link: LinkId, request: BlockRequest);
+    /// Begins to store a block. [`Swarm::on_block_stored`] is called afterwards. Returns `false`
+    /// if this is impossible now.
+    fn store_block(&mut self, block: BlockIndex, data: Vec<u8>) -> bool;
     fn on_traffic(&mut self, traffic: Traffic);
 }
 
@@ -851,7 +856,7 @@ impl Swarm {
                 known.on_piece_data(cx.now.seconds);
                 cx.host.on_traffic(Traffic::Downloaded(len));
             }
-            Event::Block { block, data } => self.on_block(Source::Peer(link), block, &data, cx),
+            Event::Block { block, data } => self.on_block(Source::Peer(link), block, data, cx),
             Event::Handshake(handshake) => self.on_handshake(link, &handshake, cx),
             Event::DhtPort(port) => {
                 let node = SocketAddress::new(address.address, port);
@@ -901,7 +906,7 @@ impl Swarm {
         &mut self,
         source: Source,
         block: BlockIndex,
-        data: &[u8],
+        data: Vec<u8>,
         cx: &mut Context<impl Host>,
     ) {
         let Some(info) = cx.host.block_info().copied() else {
@@ -923,7 +928,18 @@ impl Swarm {
         if let Some(wishlist) = &mut self.wishlist {
             wishlist.on_block_received(block);
         }
-        for checked in cx.host.receive_block(block, data) {
+        if !cx.host.store_block(block, data) {
+            self.free_blocks([block]);
+        }
+    }
+
+    /// Call this when a block was stored, with the pieces that it has completed. The blocks of
+    /// those that are bad must count as missing again.
+    pub fn on_block_stored(&mut self, pieces: &[CheckedPiece], cx: &mut Context<impl Host>) {
+        let Some(info) = cx.host.block_info().copied() else {
+            return;
+        };
+        for checked in pieces {
             if checked.is_good {
                 self.on_piece_completed(checked.piece, &info, cx);
             } else {
@@ -999,11 +1015,29 @@ impl Swarm {
         {
             peer.connection.answer_metadata_requests(&info_dict, cx.now.seconds);
         }
+        if !cx.host.can_use_files() {
+            return;
+        }
         let speed = cx.bandwidth.piece_speed(peer.node, Direction::Up, cx.now.ms);
         while let Some(request) = peer.connection.next_peer_request(speed) {
-            let has_piece = cx.host.has_piece(request.piece);
-            let data = if has_piece { cx.host.read_block(&request) } else { None };
-            peer.connection.answer(request, data.as_deref(), cx.now.seconds);
+            if cx.host.has_piece(request.piece) {
+                cx.host.read_block(link, request);
+            } else {
+                peer.connection.answer(request, None, cx.now.seconds);
+            }
+        }
+    }
+
+    /// Sends a block that was read. `data` is `None` if that has failed.
+    pub fn on_block_read(
+        &mut self,
+        link: LinkId,
+        request: BlockRequest,
+        data: Option<&[u8]>,
+        cx: &mut Context<impl Host>,
+    ) {
+        if let Some(peer) = self.peers.get_mut(&link) {
+            peer.connection.answer(request, data, cx.now.seconds);
         }
     }
 
@@ -1430,7 +1464,8 @@ impl Swarm {
             return;
         };
         let (task_count, block_count) = webseed.wanted(cx.now.seconds);
-        if !self.is_running || !cx.host.can_download() || task_count == 0 {
+        let can_download = self.is_running && cx.host.can_download() && cx.host.accepts_data();
+        if !can_download || task_count == 0 {
             return;
         }
         let torrent = WebseedTorrent { host: &*cx.host, info };
@@ -1493,7 +1528,7 @@ impl Swarm {
                 Some(webseed::Event::Rejected(blocks)) => self.free_blocks(blocks),
                 Some(webseed::Event::Block { block, data }) => {
                     if !cx.host.has_block(block) {
-                        self.on_block(Source::Webseed(id), block, &data, cx);
+                        self.on_block(Source::Webseed(id), block, data, cx);
                     }
                 }
             }

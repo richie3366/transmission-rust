@@ -28,7 +28,7 @@ use tr_peer::extensions::{HOLEPUNCH_ID, Handshake, METADATA_ID, MessageIds, PEX_
 use tr_peer::handshake;
 use tr_peer::manager::{PULSE_MS, PeerManager, Session, Settings};
 use tr_peer::messages::BlockRequest;
-use tr_peer::swarm::{CheckedPiece, Host, Swarm, Traffic};
+use tr_peer::swarm::{CheckedPiece, Host, LinkId, Swarm, Traffic};
 use tr_peer::webseed::FilePosition;
 use tr_variant::{Map, Variant};
 
@@ -80,6 +80,9 @@ struct TorrentData {
     has_block: Vec<bool>,
     download_limit: Option<Speed>,
     port: u16,
+    /// Results that the swarm does not know yet.
+    read: Vec<(LinkId, BlockRequest, Vec<u8>)>,
+    stored: Vec<CheckedPiece>,
 }
 
 impl TorrentData {
@@ -195,23 +198,31 @@ impl Host for View<'_> {
         }
         is_right
     }
-    fn read_block(&mut self, request: &BlockRequest) -> Option<Vec<u8>> {
-        let info = self.0.info?;
-        let span = info.byte_span_for_request(request.piece, request.offset, request.length);
-        Some(self.0.data[TorrentData::range(span)].to_vec())
+    fn can_use_files(&self) -> bool {
+        true
     }
-    fn receive_block(&mut self, block: BlockIndex, data: &[u8]) -> Vec<CheckedPiece> {
+    fn accepts_data(&self) -> bool {
+        true
+    }
+    fn read_block(&mut self, link: LinkId, request: BlockRequest) {
         let info = self.0.sample.meta.block_info;
-        self.0.data[TorrentData::range(info.byte_span_for_block(block))].copy_from_slice(data);
+        let span = info.byte_span_for_request(request.piece, request.offset, request.length);
+        let data = self.0.data[TorrentData::range(span)].to_vec();
+        self.0.read.push((link, request, data));
+    }
+    fn store_block(&mut self, block: BlockIndex, data: Vec<u8>) -> bool {
+        let info = self.0.sample.meta.block_info;
+        self.0.data[TorrentData::range(info.byte_span_for_block(block))].copy_from_slice(&data);
         self.0.has_block[block as usize] = true;
         let piece = info.block_loc(block).piece;
         if !self.has_piece(piece) {
-            return Vec::new();
+            return true;
         }
         let hash = sha1(&[&self.0.data[TorrentData::range(info.byte_span_for_piece(piece))]]);
         let is_good = hash == self.0.sample.meta.piece_hashes[piece as usize];
         assert!(is_good, "a bad piece");
-        vec![CheckedPiece { piece, is_good }]
+        self.0.stored.push(CheckedPiece { piece, is_good });
+        true
     }
     fn on_traffic(&mut self, _traffic: Traffic) {}
 }
@@ -311,6 +322,8 @@ impl Program {
             has_block: vec![is_seed; info.block_count() as usize],
             download_limit: None,
             port: self.port(),
+            read: Vec::new(),
+            stored: Vec::new(),
         };
         self.add_data(data)
     }
@@ -375,6 +388,15 @@ impl Program {
                 }
                 _ = pulse.tick() => manager.pulse(session),
                 _ = utp_check.tick() => manager.check_utp_timeouts(session),
+            }
+            for (index, id) in session.torrent_ids().into_iter().enumerate() {
+                let data = &mut session.torrents[index].1;
+                let (read, stored) =
+                    (std::mem::take(&mut data.read), std::mem::take(&mut data.stored));
+                manager.with_swarm(id, session, |swarm, cx| swarm.on_block_stored(&stored, cx));
+                for (link, request, data) in read {
+                    manager.on_block_read(id, link, request, Some(&data), session);
+                }
             }
             while let Some(datagram) = manager.next_utp_datagram() {
                 udp.send(&datagram.data, datagram.to);

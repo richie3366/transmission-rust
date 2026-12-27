@@ -93,15 +93,32 @@ impl Verifier {
         self.shared.has_changed.notify_all();
     }
 
-    /// Ends the job of a torrent. Afterwards, none of its files are in use.
+    /// Ends the job of a torrent. Its files may still be in use for a moment, see [`InUse`].
     pub fn remove(&self, torrent: TorrentId) {
         let mut state = self.shared.lock();
         state.waiting.retain(|job| job.torrent != torrent);
-        while let Some((_, is_cancelled)) = state.current.as_ref().filter(|(id, _)| *id == torrent)
-        {
+        if let Some((_, is_cancelled)) = state.current.as_ref().filter(|(id, _)| *id == torrent) {
             is_cancelled.store(true, Ordering::Relaxed);
             self.shared.has_changed.notify_all();
-            state = self.shared.wait(state);
+        }
+    }
+
+    /// Tells other threads when files are not in use any more.
+    #[must_use]
+    pub fn in_use(&self) -> InUse {
+        InUse(Arc::clone(&self.shared))
+    }
+}
+
+/// See [`Verifier::in_use`].
+pub struct InUse(Arc<Shared>);
+
+impl InUse {
+    /// Waits until the files of a torrent are not in use. Its job must have been removed.
+    pub fn wait_for(&self, torrent: TorrentId) {
+        let mut state = self.0.lock();
+        while state.current.as_ref().is_some_and(|(id, _)| *id == torrent) {
+            state = self.0.wait(state);
         }
     }
 }

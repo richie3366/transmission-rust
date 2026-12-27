@@ -18,7 +18,6 @@ use tr_base::types::{
 };
 use tr_base::values::Speed;
 use tr_base::version::VERSION;
-use tr_fs::open_files::OpenFiles;
 use tr_metainfo::raw::RawTorrent;
 use tr_metainfo::{AnnounceList, Metainfo};
 use tr_net::blocklist::Blocklists;
@@ -29,15 +28,18 @@ use tr_peer::extensions::{HOLEPUNCH_ID, Handshake, METADATA_ID, MessageIds, PEX_
 use tr_peer::handshake;
 use tr_peer::manager;
 use tr_peer::messages::BlockRequest;
-use tr_peer::swarm::{CheckedPiece, Host, Swarm, Traffic};
+use tr_peer::swarm::{Host, LinkId, Swarm, Traffic};
 use tr_peer::webseed::FilePosition;
 use tr_tracker::announcer::{self, Announcer};
 
 use crate::alt_speeds::AltSpeeds;
+use crate::disk::Disk;
 use crate::resume;
+use crate::session::files::Stored;
 use crate::settings::SessionSettings;
 use crate::stats::Stats;
-use crate::torrent::{FileOptions, Problem, Torrent};
+use crate::storage::FileOptions;
+use crate::torrent::{Torrent, VerifyState};
 
 /// A torrent counts as new for this many seconds after its start.
 const RECENT_START: Timestamp = 120;
@@ -81,16 +83,6 @@ impl Folders {
     }
 }
 
-/// Something that has to be done for a torrent after the current work with its peers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FollowUp {
-    CheckCompleteness,
-    /// The description of a magnet link has arrived.
-    Described,
-    /// It cannot go on, for example because the disk is full.
-    Stop,
-}
-
 /// The parts of a session that torrents use.
 pub struct Shared {
     pub folders: Folders,
@@ -99,7 +91,7 @@ pub struct Shared {
     pub(crate) peer_settings: manager::Settings,
     pub(crate) default_trackers: AnnounceList,
     pub alt_speeds: AltSpeeds,
-    pub(crate) files: OpenFiles,
+    pub(crate) disk: Disk,
     pub stats: Stats,
     pub(crate) blocklists: Blocklists,
     pub(crate) addresses: PublicAddresses,
@@ -108,7 +100,9 @@ pub struct Shared {
     pub(crate) local_port: u16,
     /// The port that others can connect to. A router may use another one than we do.
     pub(crate) public_port: u16,
-    pub(crate) follow_ups: VecDeque<(TorrentId, FollowUp)>,
+    /// Magnet links whose description has just arrived. They are handled after the current work
+    /// with their peers.
+    pub(crate) described: VecDeque<TorrentId>,
 }
 
 impl Shared {
@@ -283,13 +277,6 @@ pub struct View<'a> {
 }
 
 impl View<'_> {
-    fn follow_up(&mut self, action: FollowUp) {
-        let item = (self.torrent.id(), action);
-        if !self.shared.follow_ups.contains(&item) {
-            self.shared.follow_ups.push_back(item);
-        }
-    }
-
     /// Creates a torrent file from a description that peers have sent.
     fn describe(&self, info_dict: &[u8]) -> Result<Metainfo, String> {
         let meta = self.torrent.meta();
@@ -319,7 +306,7 @@ impl connection::Torrent for View<'_> {
     }
 
     fn has_block(&self, block: BlockIndex) -> bool {
-        self.torrent.completion().has_block(block)
+        self.torrent.completion().has_block(block) || self.torrent.is_block_pending(block)
     }
 
     fn has_piece(&self, piece: PieceIndex) -> bool {
@@ -351,7 +338,10 @@ impl connection::Torrent for View<'_> {
     }
 
     fn can_download(&self) -> bool {
-        self.shared.is_transfer_allowed(self.torrent, Direction::Down)
+        // The first look at the files of a torrent may show that it is complete already.
+        self.torrent.verify_state == VerifyState::None
+            && self.can_use_files()
+            && self.shared.is_transfer_allowed(self.torrent, Direction::Down)
     }
 
     fn request_limit(&self) -> usize {
@@ -480,7 +470,7 @@ impl Host for View<'_> {
         match self.describe(info_dict) {
             Ok(meta) => {
                 self.torrent.set_metainfo(meta);
-                self.follow_up(FollowUp::Described);
+                self.shared.described.push_back(self.torrent.id());
                 true
             }
             Err(error) => {
@@ -493,48 +483,62 @@ impl Host for View<'_> {
         }
     }
 
-    fn read_block(&mut self, request: &BlockRequest) -> Option<Vec<u8>> {
-        let options = self.shared.file_options();
-        let files = &mut self.shared.files;
-        if !self.torrent.ensure_piece_is_checked(request.piece, files, options) {
-            let piece = request.piece;
-            self.torrent.problem =
-                Problem::Local(format!("Please Verify Local Data! Piece #{piece} is corrupt."));
-            return None;
-        }
-        let info = self.torrent.block_info();
-        let span = info.byte_span_for_request(request.piece, request.offset, request.length);
-        let mut data = vec![0; request.length as usize];
-        let result = self.torrent.read(span.start, &mut data, files, options);
-        if let Err(error) = result {
-            // Peers ask for many blocks of the same file, so this is only logged once.
-            if !self.torrent.problem.is_local() {
-                log::error!("{}: {error}", self.torrent.name());
-                self.torrent.problem = Problem::Local(error.to_string());
-            }
-            return None;
-        }
-        Some(data)
+    fn can_use_files(&self) -> bool {
+        !self.torrent.is_moving
     }
 
-    fn receive_block(&mut self, block: BlockIndex, data: &[u8]) -> Vec<CheckedPiece> {
+    fn accepts_data(&self) -> bool {
+        !self.shared.disk.is_full()
+    }
+
+    fn read_block(&mut self, link: LinkId, request: BlockRequest) {
         let options = self.shared.file_options();
-        let Shared { files, stats, .. } = &mut *self.shared;
+        let (id, info_hash) = (self.torrent.id(), self.torrent.info_hash());
+        let piece = request.piece;
+        if !self.torrent.checked_pieces().test(piece as usize)
+            && self.torrent.pending_checks.insert(piece)
+        {
+            let storage = self.torrent.storage();
+            self.shared.disk.run(
+                info_hash,
+                move |files| storage.check_piece(piece, files, options),
+                move |session, is_good| session.on_piece_checked(id, piece, is_good),
+            );
+        }
+        let info = self.torrent.block_info();
+        let span = info.byte_span_for_request(piece, request.offset, request.length);
+        let storage = self.torrent.storage();
+        self.shared.disk.run(
+            info_hash,
+            move |files| {
+                let mut data = vec![0; request.length as usize];
+                storage.read(span.start, &mut data, files, options).map(|()| data)
+            },
+            move |session, result| session.on_block_read(id, link, request, result),
+        );
+    }
+
+    fn store_block(&mut self, block: BlockIndex, data: Vec<u8>) -> bool {
+        if !self.can_use_files() {
+            return false;
+        }
+        let options = self.shared.file_options();
+        let (id, info_hash) = (self.torrent.id(), self.torrent.info_hash());
         let start = self.torrent.block_info().block_loc(block).byte;
-        if let Err(error) = self.torrent.write(start, data, files, options, || stats.add_file()) {
-            log::error!("{}: {error}", self.torrent.name());
-            // The first error is most likely the reason for all others.
-            if !self.torrent.problem.is_local() {
-                self.torrent.problem = Problem::Local(error.to_string());
-            }
-            self.follow_up(FollowUp::Stop);
-            return Vec::new();
-        }
-        let results = self.torrent.add_block(block, files, options);
-        if results.iter().any(|(_, is_good)| *is_good) {
-            self.follow_up(FollowUp::CheckCompleteness);
-        }
-        results.into_iter().map(|(piece, is_good)| CheckedPiece { piece, is_good }).collect()
+        let pieces = self.torrent.begin_storing(block);
+        let storage = self.torrent.storage();
+        let len = data.len();
+        self.shared.disk.waiting_bytes += len;
+        self.shared.disk.run(
+            info_hash,
+            move |files| {
+                let created = storage.write(start, &data, files, options)?;
+                let check = |piece| (piece, storage.check_piece(piece, files, options));
+                Ok(Stored { created, checked: pieces.into_iter().map(check).collect() })
+            },
+            move |session, result| session.on_block_stored(id, block, len, result),
+        );
+        true
     }
 
     fn on_traffic(&mut self, traffic: Traffic) {

@@ -256,6 +256,7 @@ fn call(session: &mut Session, hook: &Hook, method: &str, params: &Map, reply: R
         "blocklist_update" => return update_blocklist(session, reply),
         "port_test" => return test_port(session, params, reply),
         "torrent_add" => return torrent_add::run(session, hook, params, reply),
+        "torrent_rename_path" => return rename_path(session, params, reply),
 
         "free_space" => free_space(params),
         "group_get" => Ok(group_get(session, params)),
@@ -285,7 +286,6 @@ fn call(session: &mut Session, hook: &Hook, method: &str, params: &Map, reply: R
             remove_torrents(session, hook, params);
             Ok(Map::new())
         }
-        "torrent_rename_path" => rename_path(session, params),
         "torrent_set" => torrent_set::run(session, hook, params),
         "torrent_set_location" => set_location(session, hook, params),
         "torrent_start" => Ok(start_torrents(session, hook, params, Session::start)),
@@ -418,16 +418,17 @@ fn set_location(session: &mut Session, hook: &Hook, params: &Map) -> Outcome {
     let moves = params.value("move").unwrap_or(false);
     for id in find_torrents(session, params) {
         // The torrent shows its own problems.
-        let _ = session.set_location(id, Path::new(location), moves);
+        session.set_location(id, Path::new(location), moves);
         hook.call(HookEvent::TorrentMoved(id));
     }
     Ok(Map::new())
 }
 
-fn rename_path(session: &mut Session, params: &Map) -> Outcome {
+fn rename_path(session: &mut Session, params: &Map, reply: Reply) {
     let [id] = find_torrents(session, params)[..] else {
         let message = "torrent_rename_path requires 1 torrent";
-        return Err(Failure::new(ErrorCode::InvalidParams, message));
+        reply.send(Err(Failure::new(ErrorCode::InvalidParams, message)));
+        return;
     };
     let path = params.str("path").unwrap_or_default();
     let name = params.str("name").unwrap_or_default();
@@ -435,13 +436,15 @@ fn rename_path(session: &mut Session, params: &Map) -> Outcome {
     result.insert("id", id);
     result.insert("path", path);
     result.insert("name", name);
-    match session.rename_path(id, path, name) {
-        Ok(()) => Ok(result),
-        Err(error) => {
-            let message = text(&error);
-            Err(Failure { code: ErrorCode::SystemError, message, result })
-        }
-    }
+    session.rename_path(id, path, name, move |_, outcome| {
+        reply.send(match outcome {
+            Ok(()) => Ok(result),
+            Err(error) => {
+                let message = text(&error);
+                Err(Failure { code: ErrorCode::SystemError, message, result })
+            }
+        });
+    });
 }
 
 // --- Session

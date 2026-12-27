@@ -43,6 +43,11 @@ struct FakeHost {
     blocked: Option<IpAddr>,
     /// Sends other data than was asked for.
     is_evil: bool,
+    /// Results that the swarm does not know yet.
+    stored: VecDeque<Vec<CheckedPiece>>,
+    read: VecDeque<(LinkId, BlockRequest, Vec<u8>)>,
+    /// Keeps the results back.
+    is_disk_slow: bool,
 }
 
 impl FakeHost {
@@ -59,6 +64,9 @@ impl FakeHost {
             upload_slots: 8,
             blocked: None,
             is_evil: false,
+            stored: VecDeque::new(),
+            read: VecDeque::new(),
+            is_disk_slow: false,
         }
     }
 
@@ -174,21 +182,28 @@ impl Host for FakeHost {
         }
         is_right
     }
-    fn read_block(&mut self, request: &BlockRequest) -> Option<Vec<u8>> {
+    fn can_use_files(&self) -> bool {
+        true
+    }
+    fn accepts_data(&self) -> bool {
+        true
+    }
+    fn read_block(&mut self, link: LinkId, request: BlockRequest) {
         let span = info().byte_span_for_request(request.piece, request.offset, request.length);
         let mut data = self.data[span.start as usize..span.end as usize].to_vec();
         if self.is_evil {
             data[0] ^= 1;
         }
-        Some(data)
+        self.read.push_back((link, request, data));
     }
-    fn receive_block(&mut self, block: BlockIndex, data: &[u8]) -> Vec<CheckedPiece> {
+    fn store_block(&mut self, block: BlockIndex, data: Vec<u8>) -> bool {
         let span = info().byte_span_for_block(block);
-        self.data[span.start as usize..span.end as usize].copy_from_slice(data);
+        self.data[span.start as usize..span.end as usize].copy_from_slice(&data);
         self.blocks.insert(block);
         let piece = info().block_loc(block).piece;
         if !connection::Torrent::has_piece(self, piece) {
-            return Vec::new();
+            self.stored.push_back(Vec::new());
+            return true;
         }
         let span = info().byte_span_for_piece(piece);
         let range = span.start as usize..span.end as usize;
@@ -198,7 +213,8 @@ impl Host for FakeHost {
                 self.blocks.remove(&block);
             });
         }
-        vec![CheckedPiece { piece, is_good }]
+        self.stored.push_back(vec![CheckedPiece { piece, is_good }]);
+        true
     }
     fn on_traffic(&mut self, traffic: Traffic) {
         self.traffic.push(traffic);
@@ -263,6 +279,15 @@ impl Network {
         let (host, bandwidth) = (&mut node.host, &mut node.bandwidth);
         let mut cx = Context { host, bandwidth, now: self.now };
         let result = action(&mut node.swarm, &mut cx);
+        while !cx.host.is_disk_slow {
+            if let Some(pieces) = cx.host.stored.pop_front() {
+                node.swarm.on_block_stored(&pieces, &mut cx);
+            } else if let Some((link, request, data)) = cx.host.read.pop_front() {
+                node.swarm.on_block_read(link, request, Some(&data), &mut cx);
+            } else {
+                break;
+            }
+        }
         while let Some(effect) = node.swarm.next_effect() {
             node.effects.push(effect);
         }
@@ -394,6 +419,32 @@ fn everybody_gets_everything() {
     // This includes the headers of the messages, unlike the count of the receiver.
     let headers = 3 * info().block_count() as usize * 13;
     assert_eq!(uploaded, 3 * contents().len() + headers);
+}
+
+#[test]
+fn a_slow_disk_only_delays_the_download() {
+    for slow in [0, 1] {
+        let mut network = Network::new(vec![FakeHost::seed(), FakeHost::new()]);
+        network.connect(1, 0).expect("welcome");
+        network.nodes[slow].host.is_disk_slow = true;
+        network.run(30);
+        let is_interested = |network: &Network| {
+            let swarm = &network.nodes[1].swarm;
+            swarm.links().any(|link| swarm.peers[&link].connection.we_are_interested())
+        };
+        assert!(is_interested(&network), "nothing is known to be complete");
+        assert_eq!(network.has_everything(1), slow == 1);
+
+        network.nodes[slow].host.is_disk_slow = false;
+        network.run(30);
+        assert!(network.has_everything(1));
+        assert!(!is_interested(&network));
+        let downloaded = network.nodes[1].host.total(|traffic| match traffic {
+            Traffic::Downloaded(bytes) => *bytes,
+            _ => 0,
+        });
+        assert_eq!(downloaded, contents().len());
+    }
 }
 
 #[test]

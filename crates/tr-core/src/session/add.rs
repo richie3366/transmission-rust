@@ -12,8 +12,8 @@ use super::{Notification, Session};
 use crate::groups::Limit;
 use crate::resume::{self, Overrides};
 use crate::settings::VerifyAdded;
-use crate::shared::{Entry, FollowUp, Shared, unix_time};
-use crate::torrent::{Problem, Torrent};
+use crate::shared::{Entry, Shared, unix_time};
+use crate::torrent::{Problem, Torrent, VerifyState};
 
 /// Where a torrent comes from.
 #[derive(Clone, Debug)]
@@ -226,8 +226,7 @@ impl Session {
             torrent.set_metainfo(source.meta.clone());
         }
         self.with_peers(id, |swarm, cx| swarm.on_description(cx));
-        self.core.shared.follow_ups.push_back((id, FollowUp::Described));
-        self.process_follow_ups();
+        self.on_described(id);
         Ok(())
     }
 
@@ -237,17 +236,33 @@ impl Session {
             torrent.update_current_dir();
         }
         self.run_script(id, Script::OnTorrentAdded);
-        let trusts_files = self.core.shared.settings.torrent_added_verify_mode == VerifyAdded::Fast;
+        if self.core.shared.settings.torrent_added_verify_mode != VerifyAdded::Fast {
+            self.verify(id);
+            return;
+        }
         let options = self.core.shared.file_options();
-        let is_complete = trusts_files
-            && self
-                .view(id)
-                .is_some_and(|view| view.torrent.looks_complete(&mut view.shared.files, options));
+        let Some(added) = self.torrent(id).map(|torrent| torrent.dates.added) else {
+            return;
+        };
+        self.begin_verify(
+            id,
+            move |storage, files| storage.looks_complete(added, files, options),
+            |session, id, _, is_complete| session.on_first_look(id, is_complete),
+        );
+    }
+
+    fn on_first_look(&mut self, id: TorrentId, is_complete: bool) {
+        self.verify_jobs.remove(&id);
+        let Some(torrent) = self.torrent_mut(id) else {
+            return;
+        };
+        torrent.verify_state = VerifyState::None;
         if !is_complete {
             self.verify(id);
             return;
         }
         if let Some(torrent) = self.torrent_mut(id) {
+            torrent.on_piece_checked(0, true);
             torrent.completion_mut().set_has_all();
         }
         self.check_completeness(id);

@@ -285,9 +285,10 @@ fn missing_files_are_a_problem() {
     let elsewhere = program.downloads.path().join("new");
     fs::create_dir(&elsewhere).expect("created");
     fs::rename(program.downloads.path().join("elsewhere"), elsewhere.join("gone")).expect("moved");
-    let result = program
-        .call(move |session| session.set_location(1, &elsewhere, false).map(|()| session.start(1)));
-    result.expect("possible");
+    program.call(move |session| {
+        session.set_location(1, &elsewhere, false);
+        session.start(1);
+    });
     let stat = program.stat(1);
     assert_eq!((stat.activity, stat.error_code), (Activity::Seeding, 0));
 }
@@ -619,4 +620,161 @@ fn files_that_cannot_be_read_are_a_problem() {
     downloader.connect(copy, &seeder);
     seeder.wait(id, "the problem", |stat| stat.error_text.contains("Couldn't read"));
     assert!(!is_seeding(&downloader.stat(copy)));
+}
+
+#[test]
+fn files_are_moved_and_renamed_in_the_background() {
+    let (program, id, _) = seeder("move");
+    let old = program.downloads.path().to_owned();
+    let new = old.join("new");
+    let target = new.clone();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    // All of this is asked for before the first step is done.
+    program.call(move |session| {
+        session.set_location(id, &target, true);
+        let report = {
+            let sender = sender.clone();
+            move |_: &mut Session, result: std::io::Result<()>| sender.send(result.is_ok()).unwrap()
+        };
+        session.rename_path(id, "move/a", "x", report);
+        session.rename_path(id, "move", "y", move |_, result| sender.send(result.is_ok()).unwrap());
+        session.verify(id);
+        assert_eq!(session.torrent(id).map(|torrent| torrent.current_dir().to_owned()), Some(old));
+    });
+    for _ in 0..2 {
+        assert_eq!(receiver.recv_timeout(TIMEOUT), Ok(true));
+    }
+    program.wait(id, "the check", |stat| is_seeding(stat) && stat.left_until_done == 0);
+    let folder = program
+        .call(move |session| session.torrent(id).map(|torrent| torrent.current_dir().to_owned()));
+    assert_eq!(folder.as_deref(), Some(new.as_path()));
+    assert!(new.join("y/x").exists() && new.join("y/b/c").exists());
+    assert!(!program.downloads.path().join("move").exists());
+
+    let failed = program.call(move |session| {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        session.rename_path(id, "wrong", "z", move |_, result| sender.send(result).unwrap());
+        receiver.recv_timeout(TIMEOUT).expect("at once").is_err()
+    });
+    assert!(failed);
+}
+
+#[test]
+fn a_removed_torrent_can_be_added_again_at_once() {
+    let (mut program, id, contents) = seeder("again");
+    let again = program.call(move |session| {
+        session.remove_with_files(id, |path| {
+            std::thread::sleep(Duration::from_millis(300));
+            if path.is_dir() { fs::remove_dir_all(path) } else { fs::remove_file(path) }
+        });
+        let source = Source::from_contents(contents).expect("valid");
+        session.add(source, &AddOptions::default()).expect("new")
+    });
+    program.wait_for_notification(|notification| *notification == Notification::Removed(id));
+    program.wait(again, "the check", |stat| stat.activity == Activity::Downloading);
+    // The old files are gone, and the new torrent knows that.
+    assert_eq!(program.stat(again).have_valid, 0);
+    assert!(!program.downloads.path().join("again/a").exists());
+}
+
+#[test]
+fn nothing_that_was_received_is_lost_at_the_end() {
+    let (seeder, _, contents) = seeder("end");
+    let leecher = Program::start(|_| {});
+    let id = leecher.add(contents);
+    leecher.connect(id, &seeder);
+    leecher.wait(id, "first data", |stat| stat.downloaded > 0);
+    let (config, downloads) = leecher.close();
+    let leecher = Program::start_in(config, downloads, |_| {});
+    leecher.call(|session| session.load_torrents(&AddOptions::default()));
+    let stat = leecher.stat(1);
+    // Only what was received but not needed any more may be missing.
+    assert!(stat.left_until_done + stat.downloaded <= 400_000 + 2 * 16_384, "{stat:#?}");
+    leecher.connect(1, &seeder);
+    leecher.wait(1, "download", is_seeding);
+    assert!(is_same(&leecher.downloads.path().join("end"), &seeder.downloads.path().join("end")));
+}
+
+/// A named pipe takes the place of a file. Opening it takes until somebody writes to it, like a
+/// disk that does not answer.
+#[test]
+#[cfg(unix)]
+fn the_session_answers_while_the_disk_does_not() {
+    let (seeder, stuck, contents) = seeder("stuck");
+    let path = seeder.downloads.path().join("stuck/b/c");
+    fs::remove_file(&path).expect("removed");
+    let status = std::process::Command::new("mkfifo").arg(&path).status().expect("mkfifo");
+    assert!(status.success());
+    let leecher = Program::start(|_| {});
+    let copy = leecher.add(contents);
+    leecher.connect(copy, &seeder);
+    // The first file can still be read, but it only completes three pieces.
+    leecher.wait(copy, "the first file", |stat| stat.have_valid == 3 * 32 * 1024);
+    seeder.wait(stuck, "a request", |stat| stat.peers_getting_from_us > 0);
+
+    let start = Instant::now();
+    for index in 0..20 {
+        let name = format!("other {index}");
+        let id = seeder.add(create(seeder.downloads.path(), &name, |_| {}));
+        seeder.wait(id, "a torrent on the same disk", is_seeding);
+    }
+    seeder.call(move |session| {
+        session.stop(stuck);
+        session.save();
+    });
+    assert!(start.elapsed() < Duration::from_secs(10), "{:?}", start.elapsed());
+
+    // Without this, the program would wait for the disk at the end.
+    drop(fs::File::options().write(true).open(&path).expect("somebody reads"));
+}
+
+/// Whatever the user does during a download, no file may end up with wrong contents.
+#[test]
+fn downloads_survive_impatient_users() {
+    let (seeder, _, contents) = seeder("chaos");
+    let leecher = Program::start(|_| {});
+    let id = leecher.add(contents);
+    // This is slow enough for many changes.
+    leecher.call(move |session| {
+        let speed = Speed::new(150, Scale::Kilo);
+        session.set_speed_limit(id, Direction::Down, Limit { is_enabled: true, speed });
+    });
+    let folders = [leecher.downloads.path().to_owned(), leecher.downloads.path().join("other")];
+    let mut random = 12_345_u32;
+    let mut log = Vec::new();
+    for _ in 0..150 {
+        random = random.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        let choice = (random >> 16) % 12;
+        log.push(choice);
+        let folder = folders[choice as usize % 2].clone();
+        leecher.handle.run(move |session| match choice {
+            0 => session.stop(id),
+            1 => session.verify(id),
+            2 | 3 => session.set_location(id, &folder, true),
+            4 => session.rename_path(id, "chaos/a", "renamed", |_, _| {}),
+            5 => session.rename_path(id, "chaos/renamed", "a", |_, _| {}),
+            6 => session.set_files_wanted(id, &[1], false),
+            7 => session.set_files_wanted(id, &[1], true),
+            _ => session.start(id),
+        });
+        leecher.connect(id, &seeder);
+        std::thread::sleep(Duration::from_millis(u64::from(random >> 24) / 8));
+    }
+    leecher.handle.run(move |session| {
+        session.set_files_wanted(id, &[1], true);
+        session.set_speed_limit(id, Direction::Down, Limit::default());
+        session.rename_path(id, "chaos/renamed", "a", |_, _| {});
+        session.set_location(id, &folders[1], true);
+        session.start(id);
+    });
+    leecher.wait(id, &format!("the end after {log:?}"), |stat| {
+        leecher.connect(id, &seeder);
+        is_seeding(stat) && stat.left_until_done == 0
+    });
+    let (old, new) =
+        (leecher.downloads.path().join("chaos"), leecher.downloads.path().join("other/chaos"));
+    assert!(is_same(&new, &seeder.downloads.path().join("chaos")), "{log:?}");
+    assert!(!old.exists(), "{log:?}");
+    let stat = leecher.stat(id);
+    assert_eq!(stat.error_code, 0, "{}", stat.error_text);
 }

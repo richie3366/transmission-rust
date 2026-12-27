@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::Path;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use tr_base::error_text::describe;
 use tr_base::types::{FileIndex, FilePreallocation, TorrentId};
@@ -13,7 +14,7 @@ const MAX_OPEN_FILES: usize = 32;
 type Key = (TorrentId, FileIndex);
 
 struct Entry {
-    file: File,
+    file: Arc<File>,
     writable: bool,
     last_used: u64,
 }
@@ -31,9 +32,17 @@ pub struct OpenRequest<'a> {
 }
 
 #[derive(Default)]
-pub struct OpenFiles {
+struct Pool {
     entries: HashMap<Key, Entry>,
     clock: u64,
+}
+
+/// Can be used by several threads, as long as each torrent is only used by one at a time.
+///
+/// A file stays open until it has left the pool and nobody holds it any more.
+#[derive(Default)]
+pub struct OpenFiles {
+    pool: Mutex<Pool>,
 }
 
 impl OpenFiles {
@@ -42,38 +51,60 @@ impl OpenFiles {
         Self::default()
     }
 
+    fn lock(&self) -> MutexGuard<'_, Pool> {
+        self.pool.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// Returns a file that is already open.
-    pub fn get(&mut self, torrent: TorrentId, file: FileIndex, writable: bool) -> Option<&File> {
-        self.clock += 1;
-        let entry = self.entries.get_mut(&(torrent, file))?;
+    pub fn get(&self, torrent: TorrentId, file: FileIndex, writable: bool) -> Option<Arc<File>> {
+        let mut pool = self.lock();
+        pool.clock += 1;
+        let clock = pool.clock;
+        let entry = pool.entries.get_mut(&(torrent, file))?;
         if writable && !entry.writable {
             return None;
         }
-        entry.last_used = self.clock;
-        Some(&entry.file)
+        entry.last_used = clock;
+        Some(Arc::clone(&entry.file))
     }
 
     /// Returns an open file, opening it first if needed.
     pub fn open(
-        &mut self,
+        &self,
         torrent: TorrentId,
         file: FileIndex,
         request: &OpenRequest<'_>,
-    ) -> io::Result<&File> {
-        let key = (torrent, file);
-        self.clock += 1;
-        if self.entries.get(&key).is_none_or(|entry| request.writable && !entry.writable) {
-            // Dropping the old entry closes a read-only file before it is reopened.
-            self.entries.remove(&key);
-            let (file, writable) = open(request)?;
-            self.make_room();
-            self.entries.insert(key, Entry { file, writable, last_used: 0 });
+    ) -> io::Result<Arc<File>> {
+        if let Some(file) = self.get(torrent, file, request.writable) {
+            return Ok(file);
         }
-        let entry = self.entries.get_mut(&key).ok_or(io::ErrorKind::NotFound)?;
-        entry.last_used = self.clock;
-        Ok(&entry.file)
+        // This closes a read-only file before it is reopened.
+        self.close_file(torrent, file);
+        // Opening may take long, so others can use the pool meanwhile.
+        let (opened, writable) = open(request)?;
+        let opened = Arc::new(opened);
+        let mut pool = self.lock();
+        pool.make_room();
+        pool.clock += 1;
+        let entry = Entry { file: Arc::clone(&opened), writable, last_used: pool.clock };
+        pool.entries.insert((torrent, file), entry);
+        Ok(opened)
     }
 
+    pub fn close_file(&self, torrent: TorrentId, file: FileIndex) {
+        self.lock().entries.remove(&(torrent, file));
+    }
+
+    pub fn close_torrent(&self, torrent: TorrentId) {
+        self.lock().entries.retain(|(id, _), _| *id != torrent);
+    }
+
+    pub fn close_all(&self) {
+        self.lock().entries.clear();
+    }
+}
+
+impl Pool {
     fn make_room(&mut self) {
         while self.entries.len() >= MAX_OPEN_FILES {
             let oldest = self.entries.iter().min_by_key(|(_, entry)| entry.last_used);
@@ -82,18 +113,6 @@ impl OpenFiles {
             };
             self.entries.remove(&key);
         }
-    }
-
-    pub fn close_file(&mut self, torrent: TorrentId, file: FileIndex) {
-        self.entries.remove(&(torrent, file));
-    }
-
-    pub fn close_torrent(&mut self, torrent: TorrentId) {
-        self.entries.retain(|(id, _), _| *id != torrent);
-    }
-
-    pub fn close_all(&mut self) {
-        self.entries.clear();
     }
 }
 

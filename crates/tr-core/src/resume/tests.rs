@@ -4,7 +4,7 @@ use tempfile::TempDir;
 use tr_base::types::{Completeness, defaults};
 
 use super::*;
-use crate::torrent::tests::{create, download, folders, torrent};
+use crate::torrent::tests::{create, download, folders, rename, torrent};
 
 const NOW: Timestamp = 5_000_000_000;
 
@@ -52,7 +52,7 @@ fn everything_is_restored() {
     original.idle_mode = LimitMode::Unlimited;
     original.set_files_wanted(&[1], false);
     original.set_file_priorities(&[4], Priority::High);
-    original.rename_path("test/g", "renamed").expect("possible");
+    rename(&mut original, "test/g", "renamed").expect("possible");
     let peers = ["1.2.3.4:5", "[2001:db8::1]:6"]
         .map(|text| Pex { socket_address: SocketAddress::parse(text).expect("valid"), flags: 3 });
     save(&original, config.path(), &peers, NOW).expect("saved");
@@ -235,13 +235,13 @@ fn names(torrent: &Torrent) -> Vec<&str> {
 }
 
 fn is_intact(torrent: &Torrent) -> bool {
-    let options = crate::torrent::FileOptions {
+    let options = crate::storage::FileOptions {
         preallocation: tr_base::types::FilePreallocation::None,
         marks_partial_files: true,
     };
-    let mut files = tr_fs::open_files::OpenFiles::new();
+    let files = tr_fs::open_files::OpenFiles::new();
     let pieces = torrent.block_info().piece_count();
-    (0..pieces).all(|piece| torrent.check_piece(piece, &mut files, options))
+    (0..pieces).all(|piece| torrent.storage().check_piece(piece, &files, options))
 }
 
 #[test]

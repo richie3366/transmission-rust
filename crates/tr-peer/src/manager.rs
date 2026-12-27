@@ -23,6 +23,7 @@ use crate::bandwidth::{Bandwidth, Direction, NodeId, Transfer};
 use crate::connection::{Origin, Torrent as _};
 use crate::handshake::{self, Handshake, Progress};
 use crate::known_peer::End;
+use crate::messages::BlockRequest;
 use crate::swarm::{Context, Effect, Host, LinkId, NewConnection, Now, Swarm};
 
 /// How often to call [`PeerManager::pulse`], in milliseconds.
@@ -552,8 +553,16 @@ impl PeerManager {
         let Some(link) = self.links.get(&id) else {
             return 0;
         };
+        // Data that is not read keeps the peer from sending more. Peers of complete torrents only
+        // send requests.
+        let can_store = match link.stage {
+            Stage::Handshake(_) => true,
+            Stage::Connected(torrent) => session
+                .torrent(torrent)
+                .is_none_or(|(_, host)| host.is_done() || host.accepts_data()),
+        };
         let max = self.bandwidth.clamp(link.node, DOWN, limit.min(READ_LEN));
-        if max == 0 {
+        if max == 0 || !can_store {
             self.set_enabled(id, DOWN, false);
             return 0;
         }
@@ -650,6 +659,26 @@ impl PeerManager {
             }
         } else if let Some(link) = self.take_link(id) {
             self.bandwidth.remove(link.node);
+        }
+    }
+
+    // --- Results from the disk
+
+    /// Sends a block that was read. `data` is `None` if that has failed.
+    pub fn on_block_read(
+        &mut self,
+        torrent: TorrentId,
+        id: LinkId,
+        request: BlockRequest,
+        data: Option<&[u8]>,
+        session: &mut impl Session,
+    ) {
+        self.with_swarm(torrent, session, |swarm, cx| {
+            swarm.on_block_read(id, request, data, cx);
+        });
+        if self.output_len(id, session, |len, _| len >= MIN_WRITE_LEN) {
+            self.write(id, usize::MAX, session);
+            self.handle_utp(session);
         }
     }
 

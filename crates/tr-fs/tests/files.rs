@@ -122,20 +122,20 @@ fn open_files_are_reused() {
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join("file");
     fs::write(&path, "Hello, World!\n").unwrap();
-    let mut pool = OpenFiles::new();
+    let pool = OpenFiles::new();
     assert!(pool.get(0, 0, false).is_none());
 
     let file = pool.open(0, 0, &request(&path, false, Full, 14)).unwrap();
     let mut buffer = [0; 5];
-    read_exact_at(file, &mut buffer, 0).unwrap();
+    read_exact_at(&file, &mut buffer, 0).unwrap();
     assert_eq!(b"Hello", &buffer);
-    assert!(write_all_at(file, b"x", 0).is_err(), "it was opened for reading");
+    assert!(write_all_at(&file, b"x", 0).is_err(), "it was opened for reading");
     assert!(pool.get(0, 0, false).is_some());
     assert!(pool.get(0, 0, true).is_none());
 
     // asking for write access opens it again
     let file = pool.open(0, 0, &request(&path, true, Full, 14)).unwrap();
-    write_all_at(file, b"J", 0).unwrap();
+    write_all_at(&file, b"J", 0).unwrap();
     assert!(pool.get(0, 0, true).is_some());
     assert!(pool.get(0, 0, false).is_some());
     assert_eq!("Jello, World!\n", fs::read_to_string(&path).unwrap());
@@ -147,7 +147,7 @@ fn open_files_are_reused() {
 #[test]
 fn creates_and_preallocates_files() {
     let folder = tempfile::tempdir().unwrap();
-    let mut pool = OpenFiles::new();
+    let pool = OpenFiles::new();
     for (i, (mode, expected)) in
         [(NoPreallocation, 0), (Sparse, 300_000), (Full, 300_000)].into_iter().enumerate()
     {
@@ -165,7 +165,7 @@ fn existing_files_are_only_shortened() {
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join("file");
     fs::write(&path, "0123456789").unwrap();
-    let mut pool = OpenFiles::new();
+    let pool = OpenFiles::new();
     pool.open(0, 0, &request(&path, true, Full, 20)).unwrap();
     assert_eq!("0123456789", fs::read_to_string(&path).unwrap());
     pool.close_all();
@@ -178,7 +178,7 @@ fn closes_the_files_of_one_torrent() {
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join("file");
     fs::write(&path, "x").unwrap();
-    let mut pool = OpenFiles::new();
+    let pool = OpenFiles::new();
     for (torrent, file) in [(1, 1), (1, 3), (2, 1)] {
         pool.open(torrent, file, &request(&path, false, Full, 1)).unwrap();
     }
@@ -193,7 +193,7 @@ fn closes_the_least_recently_used_file() {
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join("file");
     fs::write(&path, "x").unwrap();
-    let mut pool = OpenFiles::new();
+    let pool = OpenFiles::new();
     for file in 0..100 {
         pool.open(0, file, &request(&path, false, Full, 1)).unwrap();
         assert!(pool.get(0, 0, false).is_some(), "file 0 is used all the time");

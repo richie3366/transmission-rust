@@ -56,6 +56,7 @@ const MAX_UNCHECKED_PIECE: PieceIndex = 8 * 1024 * 1024;
 pub trait Torrent {
     /// `None` until we have the torrent's description.
     fn block_info(&self) -> Option<&BlockInfo>;
+    /// Whether we have a block, or it is on its way to the disk.
     fn has_block(&self, block: BlockIndex) -> bool;
     fn has_piece(&self, piece: PieceIndex) -> bool;
     fn wants_piece(&self, piece: PieceIndex) -> bool;
@@ -163,6 +164,8 @@ pub struct Connection {
     requests: BTreeMap<BlockIndex, Timestamp>,
     /// What the peer has requested, oldest first.
     peer_requests: VecDeque<BlockRequest>,
+    /// Those of them that are being read from the disk.
+    reading: Vec<BlockRequest>,
     partial_blocks: VecDeque<PartialBlock>,
 
     has_sent_handshake: bool,
@@ -233,6 +236,7 @@ impl Connection {
             pieces: Bitfield::new(piece_count(torrent).unwrap_or(0) as usize),
             requests: BTreeMap::new(),
             peer_requests: VecDeque::new(),
+            reading: Vec::new(),
             partial_blocks: VecDeque::new(),
             has_sent_handshake: false,
             ids: MessageIds::default(),
@@ -348,7 +352,7 @@ impl Connection {
 
     #[must_use]
     pub fn peer_request_count(&self) -> usize {
-        self.peer_requests.len()
+        self.peer_requests.len() + self.reading.len()
     }
 
     #[must_use]
@@ -712,7 +716,8 @@ impl Connection {
         // (BEP 6).
         self.send(if is_choked { &Message::Choke } else { &Message::Unchoke }, now);
         if is_choked {
-            for request in std::mem::take(&mut self.peer_requests) {
+            let reading = std::mem::take(&mut self.reading);
+            for request in reading.into_iter().chain(std::mem::take(&mut self.peer_requests)) {
                 self.reject(request, now);
             }
         }
@@ -726,7 +731,7 @@ impl Connection {
 
     fn on_request(&mut self, request: BlockRequest, torrent: &impl Torrent, now: Timestamp) {
         let can_answer = !self.peer_is_choked
-            && self.peer_requests.len() < torrent.request_limit()
+            && self.peer_request_count() < torrent.request_limit()
             && torrent.block_info().is_some_and(|info| is_valid(info, &request))
             && torrent.has_piece(request.piece);
         if can_answer {
@@ -738,25 +743,40 @@ impl Connection {
 
     fn on_cancel(&mut self, request: BlockRequest, now: Timestamp) {
         self.counters.cancels_to_us.add(now, 1);
-        if let Some(index) = self.peer_requests.iter().position(|other| *other == request) {
-            self.peer_requests.remove(index);
+        let position = self.peer_requests.iter().position(|other| *other == request);
+        let was_waiting = position.and_then(|index| self.peer_requests.remove(index)).is_some();
+        if was_waiting || self.stop_reading(request) {
             // Every request gets an answer (BEP 6).
             self.reject(request, now);
         }
     }
 
-    /// Takes the next request of the peer, unless enough data waits to be sent already.
+    /// Forgets that a request is being read. Returns whether it was.
+    fn stop_reading(&mut self, request: BlockRequest) -> bool {
+        let position = self.reading.iter().position(|other| *other == request);
+        position.map(|index| self.reading.swap_remove(index)).is_some()
+    }
+
+    /// The next request of the peer, unless enough data waits to be sent already. Each one needs
+    /// a call of [`Self::answer`], which may come later.
     pub fn next_peer_request(&mut self, upload_speed: Speed) -> Option<BlockRequest> {
         let wanted = upload_speed.base_quantity() * OUTPUT_BUFFER_SECONDS;
         let wanted = usize::try_from(wanted).unwrap_or(usize::MAX).max(MIN_OUTPUT_BUFFER);
-        if self.stream.output().len() >= wanted {
+        let reading: usize = self.reading.iter().map(|request| request.length as usize).sum();
+        if self.stream.output().len() + reading >= wanted {
             return None;
         }
-        self.peer_requests.pop_front()
+        let request = self.peer_requests.pop_front()?;
+        self.reading.push(request);
+        Some(request)
     }
 
-    /// Answers a request. `data` is `None` if the block cannot be read.
+    /// Answers a request. `data` is `None` if the block cannot be read. Nothing is sent if the
+    /// request has ended meanwhile, because the peer knows that already.
     pub fn answer(&mut self, request: BlockRequest, data: Option<&[u8]>, now: Timestamp) {
+        if !self.stop_reading(request) {
+            return;
+        }
         if let Some(data) = data {
             self.counters.blocks_to_peer.add(now, 1);
             let (piece, offset) = (request.piece, request.offset);
@@ -1219,6 +1239,31 @@ mod tests {
         let next = connection.next_peer_request(Speed::ZERO).expect("one is left");
         connection.answer(next, Some(b"x"), NOW);
         assert_eq!(sent(&mut connection), ["Piece 0:1+1"]);
+    }
+
+    #[test]
+    fn requests_can_end_while_they_are_read() {
+        let torrent = Fake::new(true);
+        let mut connection = connect(&torrent, true, false);
+        connection.set_peer_choked(false, NOW);
+        for offset in 0..2 {
+            receive(&mut connection, &torrent, &Message::Request(block(0, offset, 1)));
+        }
+        let mut next = || connection.next_peer_request(Speed::ZERO).expect("a request");
+        let (first, second) = (next(), next());
+        assert_eq!(connection.peer_request_count(), 2);
+        sent(&mut connection);
+
+        receive(&mut connection, &torrent, &Message::Cancel(first));
+        assert_eq!(sent(&mut connection), ["Reject 0:0+1"]);
+        connection.answer(first, Some(b"x"), NOW);
+        assert_eq!(sent(&mut connection), Vec::<String>::new());
+
+        connection.set_peer_choked(true, NOW + 10);
+        assert_eq!(sent(&mut connection), ["Choke", "Reject 0:1+1"]);
+        connection.answer(second, Some(b"x"), NOW + 10);
+        assert_eq!(sent(&mut connection), Vec::<String>::new());
+        assert_eq!(connection.peer_request_count(), 0);
     }
 
     #[test]

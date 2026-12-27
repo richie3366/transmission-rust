@@ -2,30 +2,31 @@
 //!
 //! This knows nothing of peers and trackers.
 
+use std::cell::OnceCell;
+use std::collections::BTreeSet;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use tr_base::bitfield::Bitfield;
 use tr_base::block_info::BlockInfo;
-use tr_base::error_text::describe;
 use tr_base::file_piece_map::{FilePieceMap, FilePriorities, FilesWanted};
 use tr_base::num::ratio;
 use tr_base::types::{
-    AnnounceKey, BlockIndex, ByteIndex, Completeness, Direction, FileIndex, FilePreallocation,
-    LimitMode, PeerId, PieceIndex, Priority, Sha1Digest, Timestamp, TorrentId,
+    AnnounceKey, BlockIndex, Completeness, Direction, FileIndex, LimitMode, PeerId, PieceIndex,
+    Priority, Sha1Digest, Timestamp, TorrentId,
 };
 use tr_base::values::Speed;
 use tr_base::version::PEER_ID_PREFIX;
-use tr_crypto::hash::Sha1;
 use tr_crypto::random;
-use tr_fs::file::{modified_time, read_exact_at, write_all_at};
-use tr_fs::open_files::{OpenFiles, OpenRequest};
+use tr_fs::file::modified_time;
 use tr_fs::torrent_files::{self, FoundFile};
 use tr_metainfo::Metainfo;
-use tr_metainfo::files::{PARTIAL_FILE_SUFFIX, TorrentFiles};
+use tr_metainfo::files::TorrentFiles;
 
 use crate::completion::Completion;
 use crate::groups::Limit;
+use crate::storage::{Renaming, Storage};
 
 /// A number that keeps growing over several runs.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -156,14 +157,6 @@ pub struct Dates {
     pub started: Timestamp,
 }
 
-/// How to open the files of a torrent.
-#[derive(Clone, Copy, Debug)]
-pub struct FileOptions {
-    pub preallocation: FilePreallocation,
-    /// Whether incomplete files get a suffix.
-    pub marks_partial_files: bool,
-}
-
 #[expect(clippy::struct_excessive_bools, reason = "they are independent of each other")]
 pub struct Torrent {
     id: TorrentId,
@@ -221,6 +214,17 @@ pub struct Torrent {
     /// It was stopped because nobody has downloaded for long.
     pub has_finished_idle: bool,
     is_dirty: bool,
+
+    /// Derived from other fields. Empty after they have changed.
+    storage: OnceCell<Arc<Storage>>,
+    /// Blocks that are being stored. They do not count as complete yet.
+    pending_blocks: BTreeSet<BlockIndex>,
+    /// Pieces that are being checked because somebody has asked for them.
+    pub(crate) pending_checks: BTreeSet<PieceIndex>,
+    /// Complete files that are about to get their final names.
+    pub(crate) pending_files: usize,
+    /// Files are being moved or renamed, so nothing else can use them.
+    pub(crate) is_moving: bool,
 }
 
 /// An ID that tells others which program we are, and is random otherwise.
@@ -286,6 +290,11 @@ impl Torrent {
             starts_when_stable: false,
             has_finished_idle: false,
             is_dirty: false,
+            storage: OnceCell::new(),
+            pending_blocks: BTreeSet::new(),
+            pending_checks: BTreeSet::new(),
+            pending_files: 0,
+            is_moving: false,
         };
         torrent.set_metainfo(meta);
         torrent
@@ -303,6 +312,7 @@ impl Torrent {
         self.file_times = vec![0; meta.files.len()];
         self.meta = meta;
         self.is_dirty = true;
+        self.storage.take();
     }
 
     // --- Contents
@@ -319,6 +329,7 @@ impl Torrent {
 
     /// For changes that do not affect the contents, such as names and trackers.
     pub(crate) fn meta_mut(&mut self) -> &mut Metainfo {
+        self.storage.take();
         &mut self.meta
     }
 
@@ -445,16 +456,17 @@ impl Torrent {
 
     /// Notes the state of all files before they are checked. A file that changes meanwhile is
     /// checked again after the next start.
-    pub(crate) fn update_file_times(&mut self) {
-        for file in 0..self.meta.files.len() {
-            self.file_times[file] = self.time_of(file);
-        }
+    pub(crate) fn set_file_times(&mut self, times: Vec<Timestamp>) {
+        self.file_times = times;
+        self.is_dirty = true;
     }
 
-    /// Call this when all pieces were checked.
-    pub(crate) fn on_verified(&mut self, options: FileOptions) {
-        for file in 0..self.meta.files.len() {
-            self.update_file_name(file, options);
+    /// Notes when files that are complete now were changed last.
+    pub(crate) fn on_files_completed(&mut self, times: &[(FileIndex, Timestamp)]) {
+        for (file, time) in times {
+            if let Some(known) = self.file_times.get_mut(*file) {
+                *known = *time;
+            }
         }
         self.is_dirty = true;
     }
@@ -486,6 +498,7 @@ impl Torrent {
 
     pub(crate) fn set_files_wanted(&mut self, files: &[FileIndex], is_wanted: bool) {
         self.wanted.set_many(files, is_wanted);
+        self.storage.take();
         self.completion.on_wanted_changed();
         self.is_dirty = true;
     }
@@ -692,6 +705,7 @@ impl Torrent {
 
     /// Finds out in which folder the files are.
     pub(crate) fn update_current_dir(&mut self) {
+        self.storage.take();
         self.current_dir = match &self.incomplete_dir {
             None => self.download_dir.clone(),
             Some(incomplete) if !self.has_metainfo() => incomplete.clone(),
@@ -709,6 +723,24 @@ impl Torrent {
     /// When a file was last changed. Zero if it does not exist.
     fn time_of(&self, file: FileIndex) -> Timestamp {
         self.find_file(file).map_or(0, |found| modified_time(&found.metadata))
+    }
+
+    /// What other threads need to use the files.
+    #[must_use]
+    pub fn storage(&self) -> Arc<Storage> {
+        let create = || {
+            Arc::new(Storage {
+                torrent: self.id,
+                block_info: self.meta.block_info,
+                piece_hashes: self.meta.piece_hashes.clone(),
+                files: self.meta.files.clone(),
+                map: self.map.clone(),
+                wanted: self.wanted.clone(),
+                folders: self.owned_folders(),
+                current_dir: self.current_dir.clone(),
+            })
+        };
+        Arc::clone(self.storage.get_or_init(create))
     }
 
     #[must_use]
@@ -742,305 +774,112 @@ impl Torrent {
         self.completion.size_now() > 0 && !self.has_any_local_data()
     }
 
-    /// Gives a file the suffix for incomplete files, or removes it.
-    pub(crate) fn update_file_name(&self, file: FileIndex, options: FileOptions) {
-        let Some(found) = self.find_file(file) else {
-            return;
-        };
-        let suffix = if options.marks_partial_files && !self.has_file(file) {
-            PARTIAL_FILE_SUFFIX
-        } else {
-            ""
-        };
-        let path = found.folder.join(format!("{}{suffix}", self.meta.files.path(file)));
-        if found.path == path || torrent_files::is_same_path(&found.path, &path) {
-            return;
-        }
-        if let Err(error) = std::fs::rename(&found.path, &path) {
-            log::error!(
-                "Couldn't move '{}' to '{}': {}",
-                found.path.display(),
-                path.display(),
-                describe(&error)
-            );
-        }
-    }
+    // --- Downloading and checking
 
-    /// Creates the wanted files that have no contents, because no block will do it.
-    pub(crate) fn create_empty_files(&self) {
-        for (file, (path, size)) in self.meta.files.iter().enumerate() {
-            if size != 0 || !self.wants_file(file) || self.find_file(file).is_some() {
-                continue;
-            }
-            let path = self.current_dir.join(path);
-            let folder = path.parent().map_or(Ok(()), std::fs::create_dir_all);
-            let result = folder.and_then(|()| std::fs::File::create(&path));
-            if let Err(error) = result {
-                log::error!("Couldn't create '{}': {}", path.display(), describe(&error));
-            }
-        }
-    }
-
-    // --- Reading and writing
-
-    /// Transfers bytes that may be in several files. `action` gets the file, the offset in it,
-    /// and the range of bytes.
-    fn for_each_part(
-        &self,
-        start: ByteIndex,
-        len: usize,
-        mut action: impl FnMut(FileIndex, u64, std::ops::Range<usize>) -> io::Result<()>,
-    ) -> io::Result<()> {
-        let (mut file, mut offset) =
-            self.map.file_offset(start).ok_or(io::ErrorKind::InvalidInput)?;
-        let mut done = 0;
-        while done < len {
-            if file >= self.meta.files.len() {
-                return Err(io::ErrorKind::InvalidInput.into());
-            }
-            let left = self.meta.files.size(file).saturating_sub(offset);
-            let part = usize::try_from(left).map_or(len - done, |left| left.min(len - done));
-            if part > 0 {
-                action(file, offset, done..done + part)?;
-            }
-            done += part;
-            file += 1;
-            offset = 0;
-        }
-        Ok(())
-    }
-
-    fn open_file<'a>(
-        &self,
-        file: FileIndex,
-        writable: bool,
-        files: &'a mut OpenFiles,
-        options: FileOptions,
-        on_created: &mut impl FnMut(),
-    ) -> io::Result<&'a std::fs::File> {
-        // Looking twice is necessary because the first result would block the second attempt.
-        if files.get(self.id, file, writable).is_some() {
-            return files.get(self.id, file, writable).ok_or(io::ErrorKind::NotFound.into());
-        }
-        let found = self.find_file(file).map(|found| found.path);
-        let is_new = found.is_none();
-        let path = match found {
-            Some(path) => path,
-            None if writable => {
-                let suffix = if options.marks_partial_files { PARTIAL_FILE_SUFFIX } else { "" };
-                self.current_dir.join(format!("{}{suffix}", self.meta.files.path(file)))
-            }
-            None => return Err(io::ErrorKind::NotFound.into()),
-        };
-        let preallocation = if writable && self.wants_file(file) {
-            options.preallocation
-        } else {
-            FilePreallocation::None
-        };
-        let size = self.meta.files.size(file);
-        let request = OpenRequest { path: &path, writable, preallocation, size };
-        let opened = files.open(self.id, file, &request)?;
-        if is_new {
-            on_created();
-        }
-        Ok(opened)
-    }
-
-    fn with_path(&self, file: FileIndex, action: &str, error: &io::Error) -> io::Error {
-        let path = self.meta.files.path(file);
-        io::Error::new(error.kind(), format!("Couldn't {action} '{path}': {}", describe(error)))
-    }
-
-    pub fn read(
-        &self,
-        start: ByteIndex,
-        buffer: &mut [u8],
-        files: &mut OpenFiles,
-        options: FileOptions,
-    ) -> io::Result<()> {
-        self.for_each_part(start, buffer.len(), |file, offset, range| {
-            self.open_file(file, false, files, options, &mut || {})
-                .and_then(|opened| read_exact_at(opened, &mut buffer[range], offset))
-                .map_err(|error| self.with_path(file, "read", &error))
-        })
-    }
-
-    /// Writes a block. `on_created` is called for each new file.
-    pub fn write(
-        &self,
-        start: ByteIndex,
-        data: &[u8],
-        files: &mut OpenFiles,
-        options: FileOptions,
-        mut on_created: impl FnMut(),
-    ) -> io::Result<()> {
-        self.for_each_part(start, data.len(), |file, offset, range| {
-            self.open_file(file, true, files, options, &mut on_created)
-                .and_then(|opened| write_all_at(opened, &data[range], offset))
-                .map_err(|error| self.with_path(file, "save", &error))
-        })
-    }
-
-    /// Whether a piece on disk has the right contents.
+    /// Whether a block is being stored.
     #[must_use]
-    pub fn check_piece(
-        &self,
-        piece: PieceIndex,
-        files: &mut OpenFiles,
-        options: FileOptions,
-    ) -> bool {
-        const PART_LEN: usize = 256 * 1024;
-        let Some(expected) = self.meta.piece_hashes.get(piece as usize) else {
-            return false;
+    pub fn is_block_pending(&self, block: BlockIndex) -> bool {
+        self.pending_blocks.contains(&block)
+    }
+
+    /// Notes that a block is being stored. Returns the pieces that it completes, which have to be
+    /// checked afterwards.
+    pub(crate) fn begin_storing(&mut self, block: BlockIndex) -> Vec<PieceIndex> {
+        self.pending_blocks.insert(block);
+        let info = self.block_info();
+        let pieces = info.block_loc(block).piece..=info.block_last_loc(block).piece;
+        let is_complete = |piece: &PieceIndex| {
+            let mut blocks = info.block_span_for_piece(*piece);
+            blocks.all(|block| self.completion.has_block(block) || self.is_block_pending(block))
         };
-        let mut hash = Sha1::new();
-        let mut span = self.block_info().byte_span_for_piece(piece);
-        let mut buffer = vec![0; PART_LEN.min(self.block_info().piece_size(piece) as usize)];
-        while !span.is_empty() {
-            let left = usize::try_from(span.end - span.start).unwrap_or(usize::MAX);
-            let len = left.min(buffer.len());
-            let part = &mut buffer[..len];
-            if let Err(error) = self.read(span.start, part, files, options) {
-                log::debug!("{}: {error}", self.name());
-                return false;
-            }
-            hash.update(part);
-            span.start += part.len() as u64;
-        }
-        hash.finish() == *expected
+        pieces.filter(is_complete).collect()
     }
 
-    /// Makes sure that a piece is good before it is sent to anybody.
-    pub fn ensure_piece_is_checked(
-        &mut self,
-        piece: PieceIndex,
-        files: &mut OpenFiles,
-        options: FileOptions,
-    ) -> bool {
-        if self.checked.test(piece as usize) {
-            return true;
-        }
-        let is_good = self.check_piece(piece, files, options);
-        self.checked.assign(piece as usize, is_good);
-        self.is_dirty = true;
-        is_good
+    /// Notes that a block could not be stored.
+    pub(crate) fn on_storing_failed(&mut self, block: BlockIndex) {
+        self.pending_blocks.remove(&block);
     }
 
-    /// Records a block that was written. Returns the pieces that are complete now, and whether
-    /// their contents are right.
-    pub(crate) fn add_block(
+    /// Records a block that was stored, and whether the pieces that it has completed are good.
+    /// Returns the files that are complete now.
+    pub(crate) fn on_block_stored(
         &mut self,
         block: BlockIndex,
-        files: &mut OpenFiles,
-        options: FileOptions,
-    ) -> Vec<(PieceIndex, bool)> {
+        checked: &[(PieceIndex, bool)],
+    ) -> Vec<FileIndex> {
+        self.pending_blocks.remove(&block);
         self.completion_mut().add_block(block);
-        let info = *self.block_info();
-        let mut results = Vec::new();
-        for piece in info.block_loc(block).piece..=info.block_last_loc(block).piece {
-            if !self.completion.has_piece(piece) {
-                continue;
-            }
-            let is_good = self.check_piece(piece, files, options);
-            results.push((piece, is_good));
+        let mut completed = Vec::new();
+        for &(piece, is_good) in checked {
             if is_good {
                 self.checked.set(piece as usize);
-                self.on_piece_completed(piece, files, options);
+                let files = self.map.file_span_for_piece(piece);
+                completed.extend(files.filter(|file| self.has_file(*file)));
             } else {
                 log::debug!("{}: piece {piece} failed its check", self.name());
-                let size = u64::from(info.piece_size(piece));
+                let size = u64::from(self.block_info().piece_size(piece));
                 self.corrupt.add(size);
                 self.downloaded.reduce(size);
                 self.completion.set_has_piece(piece, false);
             }
         }
-        results
+        completed
     }
 
-    fn on_piece_completed(
-        &mut self,
-        piece: PieceIndex,
-        files: &mut OpenFiles,
-        options: FileOptions,
-    ) {
-        for file in self.map.file_span_for_piece(piece) {
-            if self.has_file(file) {
-                // It is only read from now on, and gets its final name.
-                files.close_file(self.id, file);
-                self.update_file_name(file, options);
-                self.file_times[file] = self.time_of(file);
-            }
-        }
-    }
-
-    /// Whether the files of a new torrent look complete already. This only checks the first piece.
-    pub(crate) fn looks_complete(&mut self, files: &mut OpenFiles, options: FileOptions) -> bool {
-        let is_complete = |file| {
-            self.find_file(file).is_some_and(|found| {
-                !found.path.to_string_lossy().ends_with(PARTIAL_FILE_SUFFIX)
-                    && found.metadata.len() == self.meta.files.size(file)
-                    // A file that was changed since may be a download of another program.
-                    && modified_time(&found.metadata) < self.dates.added
-            })
-        };
-        self.has_metainfo()
-            && (0..self.meta.files.len()).all(is_complete)
-            && self.ensure_piece_is_checked(0, files, options)
+    /// Records the check of a piece that was asked for.
+    pub(crate) fn on_piece_checked(&mut self, piece: PieceIndex, is_good: bool) {
+        self.pending_checks.remove(&piece);
+        self.checked.assign(piece as usize, is_good);
+        self.is_dirty = true;
     }
 
     // --- Renaming
 
-    /// Renames a file or folder of the torrent. `path` is relative to the torrent's location.
-    pub fn rename_path(&mut self, path: &str, new_name: &str) -> io::Result<()> {
+    /// Prepares to rename a file or folder of the torrent. `path` is relative to the torrent's
+    /// location.
+    pub(crate) fn plan_renaming(&self, path: &str, new_name: &str) -> io::Result<Renaming> {
         // Clients show this text.
         let invalid = || Err(io::Error::new(io::ErrorKind::InvalidInput, "Invalid argument"));
         if path.is_empty() || matches!(new_name, "" | "." | "..") || new_name.contains('/') {
             return invalid();
         }
         let parent = path.rsplit_once('/').map(|(parent, _)| parent);
-        let new_path =
+        let new =
             parent.map_or_else(|| new_name.to_owned(), |parent| format!("{parent}/{new_name}"));
-        let is_at_or_below = |file: &str, path: &str| {
-            file.strip_prefix(path).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
-        };
-        let is_taken = |(file, _): (&str, u64)| is_at_or_below(file, &new_path);
-        if new_path != path && self.meta.files.iter().any(is_taken) {
+        let is_taken = |(file, _): (&str, u64)| is_at_or_below(file, &new);
+        if new != path && self.meta.files.iter().any(is_taken) {
             return invalid();
         }
-        let affected: Vec<FileIndex> = (0..self.meta.files.len())
-            .filter(|file| is_at_or_below(self.meta.files.path(*file), path))
-            .collect();
-        if affected.is_empty() {
+        if !self.meta.files.iter().any(|(file, _)| is_at_or_below(file, path)) {
             return invalid();
         }
-
-        self.rename_on_disk(path, &new_path)?;
-        for file in &affected {
-            let rest = self.meta.files.path(*file)[path.len()..].to_owned();
-            self.meta.files.set_path(*file, format!("{new_path}{rest}"));
-        }
-        if affected.len() == self.meta.files.len() && parent.is_none() {
-            new_name.clone_into(&mut self.meta.name);
-        }
-        self.is_dirty = true;
-        Ok(())
-    }
-
-    fn rename_on_disk(&self, path: &str, new_path: &str) -> io::Result<()> {
         let folder = match &self.incomplete_dir {
             Some(incomplete) if !self.is_done() => incomplete,
             _ => &self.download_dir,
         };
-        for suffix in ["", PARTIAL_FILE_SUFFIX] {
-            let old = folder.join(format!("{path}{suffix}"));
-            if old.exists() {
-                let new = folder.join(format!("{new_path}{suffix}"));
-                // Another file with this name stays as it is.
-                return if new.exists() { Ok(()) } else { std::fs::rename(old, new) };
-            }
-        }
-        Ok(())
+        Ok(Renaming { folder: folder.clone(), old: path.to_owned(), new })
     }
+
+    /// Takes the new names after the files were renamed.
+    pub(crate) fn on_renamed(&mut self, renaming: &Renaming) {
+        let Renaming { old, new, .. } = renaming;
+        let affected: Vec<FileIndex> = (0..self.meta.files.len())
+            .filter(|file| is_at_or_below(self.meta.files.path(*file), old))
+            .collect();
+        for file in &affected {
+            let rest = self.meta.files.path(*file)[old.len()..].to_owned();
+            self.meta.files.set_path(*file, format!("{new}{rest}"));
+        }
+        if affected.len() == self.meta.files.len() && !old.contains('/') {
+            new.clone_into(&mut self.meta.name);
+        }
+        self.is_dirty = true;
+        self.storage.take();
+    }
+}
+
+fn is_at_or_below(file: &str, path: &str) -> bool {
+    file.strip_prefix(path).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
 #[cfg(test)]

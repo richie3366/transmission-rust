@@ -4,6 +4,7 @@
 //! [`SessionHandle`](crate::handle::SessionHandle).
 
 mod add;
+pub(crate) mod files;
 mod network;
 mod stat;
 
@@ -22,7 +23,7 @@ use tr_base::values::Speed;
 use tr_base::version::VERSION;
 use tr_fs::folder_lock::FolderLock;
 use tr_fs::open_files::OpenFiles;
-use tr_fs::{subprocess, torrent_files};
+use tr_fs::subprocess;
 use tr_metainfo::AnnounceList;
 use tr_net::blocklist::Blocklists;
 use tr_peer::bandwidth::NodeId;
@@ -37,12 +38,14 @@ use self::network::Network;
 use self::stat::SmoothSpeed;
 pub use self::stat::{Eta, FileView, TorrentStat};
 use crate::alt_speeds::AltSpeeds;
+use crate::disk::{Continuation, Disk};
 use crate::groups::{self, Group, Limit};
 use crate::queue::{self, Queue};
 use crate::resume;
 use crate::settings::{self, AltSpeedSettings, RpcSettings, SessionSettings, Settings};
-use crate::shared::{Core, Folders, FollowUp, Shared, View, tracker_state, unix_time};
+use crate::shared::{Core, Folders, Shared, View, tracker_state, unix_time};
 use crate::stats::Stats;
+use crate::storage::Storage;
 use crate::torrent::{Activity, Problem, Torrent, VerifyState};
 use crate::verify::{self, Verifier};
 
@@ -86,6 +89,9 @@ pub struct Session {
     last_id: TorrentId,
     removed: Vec<(TorrentId, Timestamp)>,
     loaded_at: Timestamp,
+    /// What has to wait until the files of a torrent have been moved.
+    deferred: HashMap<TorrentId, Vec<Continuation>>,
+    disk_results: mpsc::UnboundedReceiver<Continuation>,
     is_closing: bool,
     subscribers: Vec<mpsc::UnboundedSender<Notification>>,
     /// `None` if another program uses the folder.
@@ -121,18 +127,19 @@ impl Session {
         let folders = Folders::new(config_dir);
         let session = &loaded.session;
         let addresses = network::public_addresses(session);
+        let (disk_sender, disk_results) = mpsc::unbounded_channel();
         let mut shared = Shared {
             peer_settings: network::initial_peer_settings(),
             default_trackers: AnnounceList::parse(&session.default_trackers).unwrap_or_default(),
             alt_speeds: AltSpeeds::default(),
-            files: OpenFiles::new(),
+            disk: Disk::new(disk_sender),
             stats: Stats::load(&folders.config, now),
             blocklists: Blocklists::load(&folders.blocklists, session.blocklist_enabled),
             announcer: Announcer::new(session.scrape_paused_torrents_enabled),
             addresses,
             local_port: 0,
             public_port: 0,
-            follow_ups: VecDeque::new(),
+            described: VecDeque::new(),
             settings: loaded.session.clone(),
             folders,
         };
@@ -169,6 +176,8 @@ impl Session {
             last_id: 0,
             removed: Vec::new(),
             loaded_at: 0,
+            deferred: HashMap::new(),
+            disk_results,
             is_closing: false,
             subscribers: Vec::new(),
             lock,
@@ -332,12 +341,6 @@ impl Session {
         self.core.entries.get_mut(&id).map(|entry| &mut entry.torrent)
     }
 
-    /// A torrent together with what it needs from the session.
-    fn view(&mut self, id: TorrentId) -> Option<View<'_>> {
-        let torrent = &mut self.core.entries.get_mut(&id)?.torrent;
-        Some(View { torrent, shared: &mut self.core.shared })
-    }
-
     #[must_use]
     pub fn activity(&self, torrent: &Torrent) -> Activity {
         let direction = torrent.queue_direction();
@@ -374,6 +377,9 @@ impl Session {
     }
 
     fn try_start(&mut self, id: TorrentId, skips_queue: bool) {
+        if self.is_closing || self.starts_after_moving(id, skips_queue) {
+            return;
+        }
         let Some(torrent) = self.torrent(id) else {
             return;
         };
@@ -440,7 +446,9 @@ impl Session {
         let Some(torrent) = self.torrent_mut(id) else {
             return;
         };
-        torrent.create_empty_files();
+        let (storage, info_hash) = (torrent.storage(), torrent.info_hash());
+        let create = move |_: &OpenFiles| storage.create_empty_files();
+        self.core.shared.disk.run(info_hash, create, |_, ()| {});
         self.check_completeness(id);
         if let Some(torrent) = self.torrent_mut(id) {
             torrent.on_started(now);
@@ -471,7 +479,7 @@ impl Session {
         torrent.on_stopped(now);
         with_swarm!(self, id, |swarm, cx| swarm.stop(cx));
         self.core.shared.announcer.announce(id, TrackerEvent::Stopped, now);
-        self.core.shared.files.close_torrent(id);
+        self.close_files(id);
         self.save_resume_file(id);
     }
 
@@ -592,65 +600,42 @@ impl Session {
 
     // --- Completeness
 
-    fn check_completeness(&mut self, id: TorrentId) {
-        let verifies = self.core.shared.settings.torrent_complete_verify_enabled;
-        let Some(torrent) = self.torrent_mut(id) else {
-            return;
-        };
-        let completeness = torrent.current_completeness();
-        if completeness == torrent.completeness() {
-            return;
-        }
-        let was_running = torrent.is_running;
-        if completeness != Completeness::Leech && was_running && verifies {
-            // This function is called again afterwards, when the torrent is not running.
-            self.verify(id);
-            return;
-        }
-        torrent.update_completeness();
-        let is_done = torrent.is_done();
-        let was_downloaded = torrent.downloaded.current() != 0;
-        if is_done {
-            self.on_done(id, was_downloaded);
-        }
-        with_swarm!(self, id, |swarm, cx| swarm.on_wanted_changed(cx));
+    /// Tells everybody that a torrent is complete now, or not any more.
+    fn report_completeness(
+        &mut self,
+        id: TorrentId,
+        completeness: Completeness,
+        was_running: bool,
+    ) {
         self.notify(Notification::CompletenessChanged { torrent: id, completeness, was_running });
         if let Some(torrent) = self.torrent_mut(id) {
             torrent.set_dirty(true);
             torrent.mark_changed(unix_time());
         }
-        if is_done {
+        if completeness != Completeness::Leech {
             self.save_resume_file(id);
             self.run_script(id, Script::OnTorrentDone);
         }
     }
 
-    fn on_done(&mut self, id: TorrentId, was_downloaded: bool) {
+    /// Returns the folder that the files have to be moved to.
+    fn on_done(&mut self, id: TorrentId, was_downloaded: bool) -> Option<PathBuf> {
         let now = unix_time();
-        self.core.shared.files.close_torrent(id);
+        self.close_files(id);
         if was_downloaded {
             // Trackers count this. They are not told if the files were here already (BEP 3).
             self.core.shared.announcer.announce(id, TrackerEvent::Completed, now);
         }
-        let Some(torrent) = self.torrent_mut(id) else {
-            return;
-        };
+        let torrent = self.torrent_mut(id)?;
         torrent.dates.done = now;
-        if torrent.incomplete_dir() == Some(torrent.current_dir()) {
-            let folder = torrent.download_dir().to_owned();
-            // The torrent remembers the problem.
-            let _ = self.set_location(id, &folder, true);
-        }
+        let is_elsewhere = torrent.incomplete_dir() == Some(torrent.current_dir());
+        is_elsewhere.then(|| torrent.download_dir().to_owned())
     }
 
-    /// Does what had to wait until the work with peers was done.
-    fn process_follow_ups(&mut self) {
-        while let Some((id, action)) = self.core.shared.follow_ups.pop_front() {
-            match action {
-                FollowUp::CheckCompleteness => self.check_completeness(id),
-                FollowUp::Stop => self.stop(id),
-                FollowUp::Described => self.on_described(id),
-            }
+    /// Continues with magnet links whose description has arrived.
+    fn process_described(&mut self) {
+        while let Some(id) = self.core.shared.described.pop_front() {
+            self.on_described(id);
         }
     }
 
@@ -658,7 +643,7 @@ impl Session {
 
     /// Checks all files of a torrent.
     pub fn verify(&mut self, id: TorrentId) {
-        if self.report_mixed_up_names(id) {
+        if self.is_closing || self.verifies_after_moving(id) || self.report_mixed_up_names(id) {
             return;
         }
         let Some(torrent) = self.torrent(id).filter(|torrent| torrent.has_metainfo()) else {
@@ -669,12 +654,54 @@ impl Session {
         } else {
             self.cancel_verify(id);
         }
+        // Files that are still open could keep changes from being seen.
+        self.close_files(id);
+        let look =
+            |storage: &Storage, _: &OpenFiles| (storage.has_any_file(), storage.file_times());
+        self.begin_verify(id, look, |session, id, number, (has_files, times)| {
+            session.verify_files(id, number, has_files, times);
+        });
+    }
+
+    /// Looks at the files of a torrent in the background, as the first step of a check. `then`
+    /// gets the number of the check, unless it was cancelled.
+    fn begin_verify<T: Send + 'static>(
+        &mut self,
+        id: TorrentId,
+        look: impl FnOnce(&Storage, &OpenFiles) -> T + Send + 'static,
+        then: impl FnOnce(&mut Session, TorrentId, u64, T) + Send + 'static,
+    ) {
         self.verify_count += 1;
         let number = self.verify_count;
         let Some(torrent) = self.torrent_mut(id) else {
             return;
         };
-        if torrent.have_files_disappeared() {
+        torrent.verify_state = VerifyState::Waiting;
+        torrent.mark_changed(unix_time());
+        let (storage, info_hash) = (torrent.storage(), torrent.info_hash());
+        self.verify_jobs.insert(id, number);
+        self.core.shared.disk.run(
+            info_hash,
+            move |files| look(&storage, files),
+            move |session, result| {
+                if session.verify_jobs.get(&id) == Some(&number) {
+                    then(session, id, number, result);
+                }
+            },
+        );
+    }
+
+    fn verify_files(
+        &mut self,
+        id: TorrentId,
+        number: u64,
+        has_files: bool,
+        file_times: Vec<Timestamp>,
+    ) {
+        let Some(torrent) = self.torrent_mut(id) else {
+            return;
+        };
+        if torrent.completion().size_now() > 0 && !has_files {
             torrent.problem = Problem::Local(
                 "Paused torrent as no data was found! Ensure your drives are connected or use \
                  \"Set Location\", then use \"Verify Local Data\" again. To re-download, start \
@@ -683,9 +710,7 @@ impl Session {
             );
             torrent.starts_when_stable = false;
         }
-        torrent.update_file_times();
-        torrent.verify_state = VerifyState::Waiting;
-        torrent.mark_changed(unix_time());
+        torrent.set_file_times(file_times);
         let job = verify::Job {
             torrent: id,
             number,
@@ -695,13 +720,9 @@ impl Session {
             files: torrent.meta().files.clone(),
             folders: torrent.owned_folders(),
         };
-        // Files that are still open could keep changes from being seen.
-        self.core.shared.files.close_torrent(id);
-        self.verify_jobs.insert(id, number);
         self.verifier.add(job);
     }
 
-    /// Afterwards, the files are not in use any more.
     fn cancel_verify(&mut self, id: TorrentId) {
         if self.verify_jobs.remove(&id).is_some() {
             self.verifier.remove(id);
@@ -730,16 +751,38 @@ impl Session {
                 torrent.verify_state = VerifyState::Active(progress);
             }
             verify::Event::Done => {
-                torrent.verify_state = VerifyState::None;
-                torrent.on_verified(options);
-                let starts = torrent.starts_when_stable;
-                self.verify_jobs.remove(&id);
-                self.check_completeness(id);
-                self.notify(Notification::Verified(id));
-                if starts {
-                    self.try_start(id, false);
-                }
+                let files = 0..torrent.meta().files.len();
+                let are_complete: Vec<_> = files.map(|file| torrent.has_file(file)).collect();
+                let (storage, info_hash) = (torrent.storage(), torrent.info_hash());
+                self.core.shared.disk.run(
+                    info_hash,
+                    move |_| {
+                        for (file, is_complete) in are_complete.into_iter().enumerate() {
+                            storage.update_file_name(file, is_complete, options);
+                        }
+                    },
+                    move |session, ()| session.on_verified(id, number),
+                );
             }
+        }
+    }
+
+    fn on_verified(&mut self, id: TorrentId, number: u64) {
+        // It may have been cancelled at the last moment.
+        if self.verify_jobs.get(&id) != Some(&number) {
+            return;
+        }
+        self.verify_jobs.remove(&id);
+        let Some(torrent) = self.torrent_mut(id) else {
+            return;
+        };
+        torrent.verify_state = VerifyState::None;
+        torrent.set_dirty(true);
+        let starts = torrent.starts_when_stable;
+        self.check_completeness(id);
+        self.notify(Notification::Verified(id));
+        if starts {
+            self.try_start(id, false);
         }
     }
 
@@ -942,94 +985,6 @@ impl Session {
     #[must_use]
     pub fn torrent_file(&self, torrent: &Torrent) -> PathBuf {
         resume::files::path(&self.core.shared.folders.torrents, torrent.meta(), "torrent")
-    }
-
-    /// Changes where the files of a torrent are. `moves` tells whether to move them there.
-    pub fn set_location(&mut self, id: TorrentId, folder: &Path, moves: bool) -> io::Result<()> {
-        if moves {
-            self.core.shared.files.close_torrent(id);
-            self.cancel_verify(id);
-        }
-        let Some(torrent) = self.torrent_mut(id) else {
-            return Err(io::ErrorKind::NotFound.into());
-        };
-        if moves {
-            let old = torrent.current_dir().to_owned();
-            let result =
-                torrent_files::move_files(&torrent.meta().files, torrent.name(), &old, folder);
-            if let Err(error) = result {
-                let text = format!(
-                    "Couldn't move '{}' to '{}': {}",
-                    old.display(),
-                    folder.display(),
-                    describe(&error)
-                );
-                torrent.problem = Problem::Local(text.clone());
-                self.stop(id);
-                return Err(io::Error::new(error.kind(), text));
-            }
-        }
-        let incomplete = torrent.incomplete_dir().filter(|_| !moves).map(Path::to_owned);
-        torrent.set_folders(folder.to_owned(), incomplete);
-        torrent.mark_edited(unix_time());
-        if torrent.problem.is_local() && !torrent.have_files_disappeared() {
-            torrent.problem = Problem::None;
-        }
-        Ok(())
-    }
-
-    /// Renames a file or folder of a torrent.
-    pub fn rename_path(&mut self, id: TorrentId, path: &str, name: &str) -> io::Result<()> {
-        // Windows does not rename files that are open.
-        self.core.shared.files.close_torrent(id);
-        let result = self.edit(id, |torrent| torrent.rename_path(path, name));
-        if let Some(name) = self.torrent(id).map(|torrent| torrent.name().to_owned()) {
-            self.core.shared.announcer.rename_torrent(id, &name);
-        }
-        result.unwrap_or_else(|| Err(io::ErrorKind::NotFound.into()))
-    }
-
-    /// Removes a torrent.
-    pub fn remove(&mut self, id: TorrentId) {
-        self.remove_with(id, None::<fn(&Path) -> io::Result<()>>);
-    }
-
-    /// Removes a torrent and its files. `delete` deletes one file or folder, or moves it to the
-    /// trash.
-    pub fn remove_with_files(
-        &mut self,
-        id: TorrentId,
-        delete: impl FnMut(&Path) -> io::Result<()>,
-    ) {
-        self.remove_with(id, Some(delete));
-    }
-
-    fn remove_with(&mut self, id: TorrentId, delete: Option<impl FnMut(&Path) -> io::Result<()>>) {
-        let Some(torrent) = self.torrent(id) else {
-            return;
-        };
-        log::info!("{}: Removing torrent", torrent.name());
-        self.stop_now(id);
-        if let (Some(delete), Some(torrent)) = (delete, self.torrent(id)) {
-            let (files, folder) = (&torrent.meta().files, torrent.current_dir());
-            if !files.is_empty()
-                && let Err(error) =
-                    torrent_files::remove_files(files, torrent.name(), folder, delete)
-            {
-                log::warn!("{}: Couldn't remove all torrent files: {error}", torrent.name());
-            }
-        }
-        if let Some(torrent) = self.torrent(id) {
-            let Folders { torrents, resume, .. } = &self.core.shared.folders;
-            for (folder, extension) in
-                [(torrents, "torrent"), (torrents, "magnet"), (resume, "resume")]
-            {
-                resume::files::remove(folder, torrent.meta(), extension);
-            }
-        }
-        self.forget(id);
-        self.removed.push((id, unix_time()));
-        self.notify(Notification::Removed(id));
     }
 
     /// Drops a torrent that is stopped. Its trackers are told.

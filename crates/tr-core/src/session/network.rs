@@ -33,6 +33,7 @@ use tr_tracker::udp::{Lookup, Output, Ticket, UdpTrackers};
 use tr_tracker::{AnnounceRequest, AnnounceResponse, Event as TrackerEvent, ScrapeResponse};
 
 use super::{Notification, Session};
+use crate::disk::Continuation;
 use crate::handle::Command;
 use crate::settings::SessionSettings;
 use crate::shared::{Shared, TrackerSource, unix_time};
@@ -129,6 +130,7 @@ enum Wake {
     Command(Option<Command>),
     Peers(NetEvent),
     Internal(Internal),
+    Disk(Continuation),
     Forwarding(port_forwarding::Event),
     Accepted(TcpStream),
     Udp,
@@ -866,6 +868,7 @@ impl Session {
             command = commands.recv() => Wake::Command(command),
             event = self.peers.next_event() => Wake::Peers(event),
             Some(event) = receiver.recv() => Wake::Internal(event),
+            Some(result) = self.disk_results.recv() => Wake::Disk(result),
             Some(event) = forwarding_events.recv() => Wake::Forwarding(event),
             stream = accept(v4.as_ref()) => Wake::Accepted(stream),
             stream = accept(v6.as_ref()) => Wake::Accepted(stream),
@@ -902,6 +905,10 @@ impl Session {
             Wake::Command(_) => {}
             Wake::Peers(event) => self.peers.handle(event, &mut self.core),
             Wake::Internal(event) => self.on_internal(event),
+            Wake::Disk(then) => {
+                self.core.shared.disk.on_result();
+                then(self);
+            }
             Wake::Forwarding(event) => self.on_forwarding_event(event),
             Wake::Accepted(stream) => self.peers.add_incoming(stream, &mut self.core),
             Wake::Udp => self.receive_datagrams(),
@@ -988,7 +995,7 @@ impl Session {
 
     /// Does what results from any other work.
     fn after_event(&mut self) {
-        self.process_follow_ups();
+        self.process_described();
         while let Some((torrent, effect)) = self.peers.next_effect() {
             match effect {
                 Effect::DhtNode(node) => {
@@ -1039,8 +1046,14 @@ impl Session {
         let mut torrents: Vec<_> =
             self.torrents().map(|torrent| (torrent.downloaded.total(), torrent.id())).collect();
         torrents.sort_unstable_by(|a, b| b.cmp(a));
+        for (_, id) in &torrents {
+            self.stop_for_exit(*id);
+        }
+        self.finish_disk_work().await;
         for (_, id) in torrents {
-            self.stop_for_exit(id);
+            // The disk may have stored more since.
+            self.save_resume_file(id);
+            self.forget(id);
         }
         self.core.shared.announcer.begin_stopping();
         self.contact_trackers();
@@ -1077,7 +1090,16 @@ impl Session {
             self.cancel_verify(id);
             self.save_resume_file(id);
         }
-        self.forget(id);
+    }
+
+    /// Waits until the disk has done everything, so that no data is lost.
+    async fn finish_disk_work(&mut self) {
+        while !self.core.shared.disk.is_idle() {
+            let Some(then) = self.disk_results.recv().await else {
+                return;
+            };
+            self.handle(Wake::Disk(then));
+        }
     }
 }
 

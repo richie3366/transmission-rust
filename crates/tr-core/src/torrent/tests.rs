@@ -3,7 +3,11 @@ use std::fs;
 use tempfile::TempDir;
 use tr_metainfo::builder::{Builder, Progress};
 
+use tr_base::types::FilePreallocation;
+use tr_fs::open_files::OpenFiles;
+
 use super::*;
+use crate::storage::FileOptions;
 
 const OPTIONS: FileOptions =
     FileOptions { preallocation: FilePreallocation::Sparse, marks_partial_files: true };
@@ -50,16 +54,47 @@ pub fn download(
     blocks: impl IntoIterator<Item = BlockIndex>,
 ) -> Vec<(PieceIndex, bool)> {
     let complete = Torrent::new(9, torrent.meta().clone(), source.path().to_owned(), 0);
-    let (mut from, mut to) = (OpenFiles::new(), OpenFiles::new());
+    let (from, to) = (OpenFiles::new(), OpenFiles::new());
     let mut results = Vec::new();
     for block in blocks {
         let span = torrent.block_info().byte_span_for_block(block);
         let mut data = vec![0; usize::try_from(span.end - span.start).expect("small")];
-        complete.read(span.start, &mut data, &mut from, OPTIONS).expect("readable");
-        torrent.write(span.start, &data, &mut to, OPTIONS, || {}).expect("writable");
-        results.extend(torrent.add_block(block, &mut to, OPTIONS));
+        complete.storage().read(span.start, &mut data, &from, OPTIONS).expect("readable");
+        results.extend(store(torrent, block, &data, &to));
     }
     results
+}
+
+/// Does everything that a session does with a block, but at once.
+fn store(
+    torrent: &mut Torrent,
+    block: BlockIndex,
+    data: &[u8],
+    files: &OpenFiles,
+) -> Vec<(PieceIndex, bool)> {
+    let storage = torrent.storage();
+    let pieces = torrent.begin_storing(block);
+    assert!(torrent.is_block_pending(block) && !torrent.completion().has_block(block));
+    let start = torrent.block_info().block_loc(block).byte;
+    storage.write(start, data, files, OPTIONS).expect("writable");
+    let check = |piece| (piece, storage.check_piece(piece, files, OPTIONS));
+    let checked: Vec<_> = pieces.into_iter().map(check).collect();
+    let mut times = Vec::new();
+    for file in torrent.on_block_stored(block, &checked) {
+        files.close_file(torrent.id(), file);
+        storage.update_file_name(file, true, OPTIONS);
+        times.push((file, storage.time_of(file)));
+    }
+    torrent.on_files_completed(&times);
+    assert!(!torrent.is_block_pending(block));
+    checked
+}
+
+pub fn rename(torrent: &mut Torrent, path: &str, name: &str) -> io::Result<()> {
+    let renaming = torrent.plan_renaming(path, name)?;
+    renaming.run()?;
+    torrent.on_renamed(&renaming);
+    Ok(())
 }
 
 fn list(folder: &Path) -> Vec<String> {
@@ -98,7 +133,7 @@ fn downloads_become_complete_files() {
     assert!(torrent.update_completeness());
     assert!(torrent.is_seed());
     assert_eq!(torrent.left_until_done(), 0);
-    torrent.create_empty_files();
+    torrent.storage().create_empty_files();
     assert_eq!(list(downloads.path()), list(source.path()));
     for (index, (path, size)) in FILES.iter().enumerate() {
         let written = fs::read(downloads.path().join("test").join(path)).expect("readable");
@@ -113,10 +148,9 @@ fn bad_pieces_count_as_missing() {
     let (source, downloads) = folders();
     let mut torrent = torrent(&source, &downloads);
     torrent.downloaded.add(100_000);
-    let mut files = OpenFiles::new();
     download(&mut torrent, &source, [0]);
-    torrent.write(16_384, &[0; 16_384], &mut files, OPTIONS, || {}).expect("writable");
-    assert_eq!(torrent.add_block(1, &mut files, OPTIONS), [(0, false)]);
+    let results = store(&mut torrent, 1, &[0; 16_384], &OpenFiles::new());
+    assert_eq!(results, [(0, false)]);
     assert!(!torrent.completion().has_block(0));
     assert_eq!(torrent.corrupt.total(), 32 * 1024);
     assert_eq!(torrent.downloaded.total(), 100_000 - 32 * 1024);
@@ -125,34 +159,64 @@ fn bad_pieces_count_as_missing() {
 #[test]
 fn accesses_outside_of_the_torrent_fail() {
     let (source, downloads) = folders();
-    let torrent = torrent(&source, &downloads);
-    let mut files = OpenFiles::new();
-    let end = torrent.block_info().total_size();
+    let storage = torrent(&source, &downloads).storage();
+    let files = OpenFiles::new();
+    let end = storage.block_info.total_size();
     for start in [end, end - 5, u64::MAX] {
         let mut buffer = [0; 10];
-        assert!(torrent.read(start, &mut buffer, &mut files, OPTIONS).is_err(), "{start}");
-        assert!(torrent.write(start, &buffer, &mut files, OPTIONS, || {}).is_err());
+        assert!(storage.read(start, &mut buffer, &files, OPTIONS).is_err(), "{start}");
+        assert!(storage.write(start, &buffer, &files, OPTIONS).is_err());
     }
-    let error = torrent.read(0, &mut [0; 10], &mut files, OPTIONS).expect_err("no such file");
+    let error = storage.read(0, &mut [0; 10], &files, OPTIONS).expect_err("no such file");
     assert!(error.to_string().starts_with("Couldn't read 'test/a': "), "{error}");
 }
 
 #[test]
-fn pieces_are_checked_once() {
+fn a_piece_counts_only_after_its_check() {
+    let (source, downloads) = folders();
+    let mut torrent = torrent(&source, &downloads);
+    // Two blocks that are being stored complete the first piece together.
+    assert!(torrent.begin_storing(0).is_empty());
+    assert_eq!(torrent.begin_storing(1), [0]);
+    assert!(torrent.on_block_stored(0, &[]).is_empty());
+    assert!(!torrent.completion().has_piece(0));
+    assert_eq!(torrent.on_block_stored(1, &[(0, true)]), [0]);
+    assert!(torrent.completion().has_piece(0) && torrent.checked_pieces().test(0));
+
+    // The other block of this piece is missing.
+    torrent.begin_storing(2);
+    torrent.on_storing_failed(2);
+    assert!(torrent.begin_storing(3).is_empty());
+}
+
+#[test]
+fn complete_files_are_recognized() {
     let (source, _) = folders();
     let meta = create(source.path(), "test", &FILES);
-    let mut torrent = Torrent::new(1, meta, source.path().to_owned(), NOW);
-    let mut files = OpenFiles::new();
-    assert!(torrent.looks_complete(&mut files, OPTIONS));
-    assert!(torrent.ensure_piece_is_checked(1, &mut files, OPTIONS));
-    fs::write(source.path().join("test/b/c"), vec![0; 70_000]).expect("damaged");
-    files.close_all();
-    assert!(torrent.ensure_piece_is_checked(1, &mut files, OPTIONS));
-    assert!(!torrent.ensure_piece_is_checked(2, &mut files, OPTIONS));
-
+    let storage = Torrent::new(1, meta, source.path().to_owned(), NOW).storage();
+    let files = OpenFiles::new();
+    assert!(storage.looks_complete(NOW, &files, OPTIONS));
     // A file that is newer than the torrent may still be in use by somebody.
-    torrent.dates.added = 1000;
-    assert!(!torrent.looks_complete(&mut files, OPTIONS));
+    assert!(!storage.looks_complete(1000, &files, OPTIONS));
+    fs::write(source.path().join("test/a"), "0123456789").expect("damaged");
+    assert!(!storage.looks_complete(NOW, &OpenFiles::new(), OPTIONS));
+    fs::remove_file(source.path().join("test/b/d/e")).expect("removed");
+    assert!(!storage.looks_complete(NOW, &files, OPTIONS));
+}
+
+#[test]
+fn other_threads_get_the_current_places() {
+    let (source, downloads) = folders();
+    let mut torrent = torrent(&source, &downloads);
+    let before = torrent.storage();
+    assert!(Arc::ptr_eq(&before, &torrent.storage()));
+    torrent.set_files_wanted(&[1], false);
+    assert!(!torrent.storage().wanted.file_wanted(1));
+    torrent.set_folders(source.path().to_owned(), None);
+    assert_eq!(torrent.storage().current_dir, source.path());
+    rename(&mut torrent, "test/a", "z").expect("possible");
+    assert_eq!(torrent.storage().files.path(0), "test/z");
+    assert_eq!(before.files.path(0), "test/a");
 }
 
 #[test]
@@ -191,10 +255,10 @@ fn single_files_can_be_renamed() {
     for (path, name) in
         [("", "x"), ("hello", ""), ("hello", "."), ("hello", ".."), ("hello", "a/b"), ("hell", "x")]
     {
-        assert!(torrent.rename_path(path, name).is_err(), "{path} {name}");
+        assert!(rename(&mut torrent, path, name).is_err(), "{path} {name}");
     }
-    torrent.rename_path("hello", "hello").expect("no change");
-    torrent.rename_path("hello", "bye").expect("possible");
+    rename(&mut torrent, "hello", "hello").expect("no change");
+    rename(&mut torrent, "hello", "bye").expect("possible");
     assert_eq!((torrent.name(), torrent.meta().files.path(0)), ("bye", "bye"));
     assert_eq!(list(downloads.path()), ["bye.part"]);
 }
@@ -207,18 +271,18 @@ fn folders_can_be_renamed() {
     let names = |torrent: &Torrent| -> Vec<String> {
         torrent.meta().files.iter().map(|(path, _)| path.to_owned()).collect()
     };
-    torrent.rename_path("test/b/d", "x").expect("possible");
-    torrent.rename_path("test/b/c", "y").expect("possible");
+    rename(&mut torrent, "test/b/d", "x").expect("possible");
+    rename(&mut torrent, "test/b/c", "y").expect("possible");
     assert_eq!(torrent.name(), "test");
-    torrent.rename_path("test", "new").expect("possible");
+    rename(&mut torrent, "test", "new").expect("possible");
     assert_eq!(names(&torrent), ["new/a", "new/b/y", "new/b/x/e", "new/b/x/f", "new/g"]);
     assert_eq!(torrent.name(), "new");
     assert_eq!(list(downloads.path()), ["new/a", "new/b/y.part"]);
     // The name is in use.
-    assert!(torrent.rename_path("new/a", "b").is_err());
-    assert!(torrent.rename_path("new/a", "g").is_err());
+    assert!(rename(&mut torrent, "new/a", "b").is_err());
+    assert!(rename(&mut torrent, "new/a", "g").is_err());
     // This is not a part of the path.
-    assert!(torrent.rename_path("new/b/", "z").is_err());
+    assert!(rename(&mut torrent, "new/b/", "z").is_err());
 }
 
 #[test]
