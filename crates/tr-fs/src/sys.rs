@@ -38,6 +38,21 @@ mod unix {
         unsafe { libc::umask(mask) };
     }
 
+    /// Allows this process to have up to `wanted` open files and connections, or as many as the
+    /// system permits. Returns the new limit.
+    pub fn raise_open_file_limit(wanted: u64) -> io::Result<u64> {
+        let mut limit = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+        // SAFETY: `limit` has room for the result.
+        check(unsafe { libc::getrlimit(libc::RLIMIT_NOFILE, &raw mut limit) })?;
+        let wanted = wanted.min(limit.rlim_max);
+        if limit.rlim_cur < wanted {
+            limit.rlim_cur = wanted;
+            // SAFETY: `limit` is valid and only read.
+            check(unsafe { libc::setrlimit(libc::RLIMIT_NOFILE, &raw const limit) })?;
+        }
+        Ok(limit.rlim_cur)
+    }
+
     /// Returns the space that we can use, and the size of the whole file system.
     pub fn disk_space(path: &std::path::Path) -> io::Result<(u64, u64)> {
         use std::os::unix::ffi::OsStrExt;

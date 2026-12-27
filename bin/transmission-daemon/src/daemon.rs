@@ -16,6 +16,7 @@ use tr_core::handle::{Closed, SessionHandle};
 use tr_core::resume::Overrides;
 use tr_core::session::AddOptions;
 use tr_core::settings::load_map;
+use tr_fs::platform::raise_open_file_limit;
 use tr_rpc::server::RpcServer;
 use tr_rpc::{Hook, HookEvent};
 use tr_variant::{Map, Variant};
@@ -112,6 +113,7 @@ async fn serve(
     let Config { config_dir, settings, is_foreground } = config;
     // Signals that arrive while the session starts are handled afterwards.
     let mut signals = Signals::new(is_foreground)?;
+    raise_open_file_limit();
     let session = SessionHandle::start(config_dir.clone(), settings.clone())?;
     log::info!("Loading settings from '{}'", config_dir.display());
     let app_settings = settings.clone();

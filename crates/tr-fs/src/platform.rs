@@ -140,6 +140,20 @@ pub fn set_umask(mask: u32) {
     let _ = mask;
 }
 
+/// Lets this process have as many open files and connections as a busy session needs. The usual
+/// limit of 1024 on Linux is for programs that cannot handle more. Windows has no such limit.
+pub fn raise_open_file_limit() {
+    #[cfg(unix)]
+    {
+        // macOS may refuse the first one.
+        let limits = [65_536, 10_240];
+        match limits.into_iter().map(crate::sys::raise_open_file_limit).find(Result::is_ok) {
+            Some(Ok(limit)) => log::debug!("Up to {limit} files and connections can be open"),
+            _ => log::warn!("Couldn't raise the limit for open files"),
+        }
+    }
+}
+
 /// Returns the space that we can use on a disk, and the size of the whole disk.
 pub fn disk_space(path: &Path) -> std::io::Result<(u64, u64)> {
     crate::sys::disk_space(path)

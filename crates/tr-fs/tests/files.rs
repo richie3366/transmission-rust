@@ -201,3 +201,14 @@ fn closes_the_least_recently_used_file() {
     let open: Vec<_> = (0..100).filter(|file| pool.get(0, *file, false).is_some()).collect();
     assert_eq!([0].into_iter().chain(69..100).collect::<Vec<_>>(), open);
 }
+
+#[test]
+#[cfg(unix)]
+fn many_files_can_be_open() {
+    tr_fs::platform::raise_open_file_limit();
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("file");
+    fs::write(&path, "x").unwrap();
+    let open: Result<Vec<_>, _> = (0..3000).map(|_| fs::File::open(&path)).collect();
+    assert_eq!(open.unwrap().len(), 3000);
+}
