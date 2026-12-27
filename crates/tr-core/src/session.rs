@@ -394,7 +394,7 @@ impl Session {
             }
             return;
         }
-        if self.report_missing_files(id) {
+        if self.report_mixed_up_names(id) || self.report_missing_files(id) {
             return;
         }
         let is_ratio_reached =
@@ -404,6 +404,21 @@ impl Session {
             torrent.ratio_mode = LimitMode::Unlimited;
         }
         self.begin(id);
+    }
+
+    /// Whether starting or checking the torrent could overwrite good files.
+    fn report_mixed_up_names(&mut self, id: TorrentId) -> bool {
+        let Some(torrent) = self.torrent_mut(id).filter(|torrent| torrent.has_mixed_up_names())
+        else {
+            return false;
+        };
+        torrent.problem = Problem::Local(
+            "The names of its files are mixed up, so it was not started. Otherwise, it could \
+             overwrite good files. To download it again, remove it and add it in another folder."
+                .to_owned(),
+        );
+        torrent.mark_changed(unix_time());
+        true
     }
 
     /// Whether all files are gone. This is a problem that the user has to solve.
@@ -643,6 +658,9 @@ impl Session {
 
     /// Checks all files of a torrent.
     pub fn verify(&mut self, id: TorrentId) {
+        if self.report_mixed_up_names(id) {
+            return;
+        }
         let Some(torrent) = self.torrent(id).filter(|torrent| torrent.has_metainfo()) else {
             return;
         };

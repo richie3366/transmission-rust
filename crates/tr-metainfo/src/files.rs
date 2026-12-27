@@ -71,6 +71,15 @@ impl TorrentFiles {
         paths.array_windows().find(|[a, b]| a == b).map(|[path, _]| *path)
     }
 
+    /// Whether each file has a name of its own, below one common folder. Anything else means that
+    /// names were assigned to the wrong files.
+    #[must_use]
+    pub fn is_consistent(&self) -> bool {
+        let root = |path: &str| path.split('/').next().map(str::to_owned);
+        let first = self.files.first().and_then(|(path, _)| root(path));
+        self.duplicate_path().is_none() && self.iter().all(|(path, _)| root(path) == first)
+    }
+
     /// The type that makes up most of the torrent, by size.
     #[must_use]
     pub fn primary_mime_type(&self) -> &'static str {

@@ -11,6 +11,8 @@ use tr_base::values::{Scale, Speed};
 use tr_metainfo::Metainfo;
 use tr_variant::{FromVariant, Map, Variant, api_compat, benc};
 
+mod names;
+
 use crate::groups::Limit;
 use crate::torrent::{Counter, Torrent};
 
@@ -175,11 +177,10 @@ fn load_map(torrent: &mut Torrent, map: &Map, is_set: &mut Overrides) -> Loaded 
     }
 
     // The names tell where to look for the files, so they come before the progress.
-    let names = map.list("files").unwrap_or_default().iter().take(torrent.meta().files.len());
-    for (file, name) in names.enumerate() {
-        if let Some(name) = name.as_str().filter(|name| !name.is_empty()) {
-            torrent.meta_mut().files.set_path(file, name);
-        }
+    if let Some(names) = map.list("files") {
+        // Empty names say nothing.
+        let names = names.iter().map(|name| name.as_str().filter(|name| !name.is_empty()));
+        names::restore(torrent, &names.collect::<Vec<_>>());
     }
     if let Some(progress) = map.map("progress") {
         load_progress(torrent, progress);

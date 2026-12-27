@@ -17,7 +17,7 @@ use tr_fs::folder_lock::FolderLock;
 use tr_interop::daemon::Daemon;
 use tr_metainfo::Metainfo;
 use tr_metainfo::builder::{Builder, Progress};
-use tr_variant::{Map, Variant, json};
+use tr_variant::{Map, Variant, benc, json};
 
 const TIMEOUT: Duration = Duration::from_secs(20);
 
@@ -322,4 +322,63 @@ fn settings_of_the_daemon_apply() {
     let address = SocketAddrV4::new(Ipv4Addr::LOCALHOST, port);
     assert!(std::net::TcpStream::connect(address).is_ok());
     assert_eq!(session.call(|session| session.local_port()), Ok(port));
+}
+
+/// Starts a check, and returns how many bytes are missing afterwards.
+fn left_after_check(daemon: &Daemon) -> Option<i64> {
+    let _ = daemon.rpc("torrent-verify", Map::new());
+    std::thread::sleep(Duration::from_millis(500));
+    wait_until_checked(daemon);
+    describe(daemon)["test"].value("leftUntilDone")
+}
+
+/// With a damaged list of file names, the C++ version thinks that good files are bad. After this
+/// port has used the folder, the list is right for both.
+#[test]
+#[ignore = "needs the C++ build"]
+fn damaged_name_lists_are_repaired() {
+    let daemon = Daemon::start(|_, _| {});
+    let folder = daemon.downloads().join("test");
+    fs::create_dir(&folder).expect("created");
+    for (index, (name, size)) in [("0", 0), ("a", 90_000), ("b", 200_000)].iter().enumerate() {
+        let contents = vec![u8::try_from(index).expect("small") + 1; *size];
+        fs::write(folder.join(name), contents).expect("written");
+    }
+    let mut builder = Builder::new(&folder);
+    builder.hash_pieces(&Progress::default()).expect("readable");
+    let torrent = to_base64(&builder.to_bytes());
+    let arguments = [("metainfo", torrent.as_str().into()), ("paused", true.into())];
+    let _ = daemon.rpc("torrent-add", map(arguments));
+    wait_until_checked(&daemon);
+    assert_eq!(left_after_check(&daemon), Some(0));
+    let folder = daemon.stop();
+
+    let resume = folder.path().join("config").join(tr_interop::daemon::RESUME_FOLDER);
+    let resume = fs::read_dir(resume).expect("a folder").next().expect("a file").expect("readable");
+    let good = fs::read(resume.path()).expect("read");
+    let mut state = benc::parse(&good).expect("valid");
+    // The name of the empty file is left out, and the last name is there twice.
+    let names = ["test/a", "test/b", "test/b"].map(Variant::from).to_vec();
+    state.as_map_mut().expect("a map").insert("files", Variant::List(names));
+    let damaged = benc::to_bytes(&state);
+    fs::write(resume.path(), &damaged).expect("written");
+
+    let daemon = Daemon::start_in(folder, |_, _| {});
+    assert_ne!(left_after_check(&daemon), Some(0), "the C++ version has learned this too");
+    let folder = daemon.stop();
+    fs::write(resume.path(), &damaged).expect("written");
+
+    let session = open(&folder);
+    let left = session.call(|session| {
+        session.load_torrents(&AddOptions::default());
+        session.set_labels(1, ["changed".to_owned()]);
+        let torrent = session.torrent(1).expect("present");
+        assert_eq!(torrent.meta().files.path(1), "test/a");
+        torrent.left_until_done()
+    });
+    assert_eq!(left, Ok(0));
+    session.close(Duration::from_secs(1));
+
+    let daemon = Daemon::start_in(folder, |_, _| {});
+    assert_eq!(left_after_check(&daemon), Some(0));
 }

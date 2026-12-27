@@ -80,3 +80,5 @@ Each entry is a deliberate change in behaviour. Anything else that differs is a 
 | `transmission-cli` | The error of a torrent is printed five times a second | It is printed when it changes |
 | `transmission-cli` | If an option lacks its value, it ends without a word | An error is reported |
 | `transmission-cli` | SIGTERM ends it at once, so nothing is saved | It is handled like SIGINT |
+| Saved states | If the saved list of file names is damaged, files get the names of others. A check then finds that good files are bad, and the download overwrites them | The list is repaired. If files on disk were already saved under wrong names, the torrent is neither started nor checked |
+| Uploading | Reading from a file that is too short counts as success, so peers can get wrong data | The torrent shows that the file cannot be read |

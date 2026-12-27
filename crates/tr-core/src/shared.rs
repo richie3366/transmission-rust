@@ -505,10 +505,15 @@ impl Host for View<'_> {
         let info = self.torrent.block_info();
         let span = info.byte_span_for_request(request.piece, request.offset, request.length);
         let mut data = vec![0; request.length as usize];
-        self.torrent
-            .read(span.start, &mut data, files, options)
-            .inspect_err(|error| log::error!("{}: {error}", self.torrent.name()))
-            .ok()?;
+        let result = self.torrent.read(span.start, &mut data, files, options);
+        if let Err(error) = result {
+            // Peers ask for many blocks of the same file, so this is only logged once.
+            if !self.torrent.problem.is_local() {
+                log::error!("{}: {error}", self.torrent.name());
+                self.torrent.problem = Problem::Local(error.to_string());
+            }
+            return None;
+        }
         Some(data)
     }
 

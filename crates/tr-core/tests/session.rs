@@ -550,3 +550,73 @@ fn scripts_are_called() {
     let expected = format!("script|x,y|{}|1\n", program.downloads.path().display());
     assert_eq!(fs::read_to_string(output).expect("readable"), expected);
 }
+
+/// Changes the saved list of file names. The session must have ended.
+fn save_names(config: &Path, names: &[&str]) {
+    let folder = config.join(if cfg!(target_os = "linux") { "resume" } else { "Resume" });
+    let entry = fs::read_dir(folder).expect("a folder").next().expect("a file").expect("readable");
+    let mut state = tr_variant::benc::parse(&fs::read(entry.path()).expect("read")).expect("valid");
+    let names = names.iter().map(|name| (*name).into()).collect();
+    state.as_map_mut().expect("a map").insert("files", Variant::List(names));
+    fs::write(entry.path(), tr_variant::benc::to_bytes(&state)).expect("written");
+}
+
+#[test]
+fn mixed_up_names_never_cost_good_files() {
+    // The empty file is the last one, so another order is used here.
+    const EMPTY_FIRST: [(&str, usize); 3] = [("0", 0), ("a", 100_000), ("b", 300_000)];
+    let downloads = folder();
+    fs::create_dir(downloads.path().join("test")).expect("created");
+    for (index, (name, size)) in EMPTY_FIRST.iter().enumerate() {
+        let contents = vec![u8::try_from(index).expect("small") + 1; *size];
+        fs::write(downloads.path().join("test").join(name), contents).expect("written");
+    }
+    let mut builder = Builder::new(&downloads.path().join("test"));
+    builder.hash_pieces(&Progress::default()).expect("readable");
+    let program = Program::start_in(folder(), downloads, |_| {});
+    let id = program.add(builder.to_bytes());
+    program.wait(id, "the check", is_seeding);
+    let (config, downloads) = program.close();
+
+    // The files are fine, and only the list is wrong.
+    save_names(config.path(), &["test/a", "test/b", "test/b"]);
+    let load = |config, downloads| {
+        let program = Program::start_in(config, downloads, |_| {});
+        assert_eq!(program.call(|session| session.load_torrents(&AddOptions::default())), 1);
+        program
+    };
+    let mut program = load(config, downloads);
+    program.call(|session| session.verify(1));
+    program.wait_for_notification(|event| matches!(event, Notification::Verified(_)));
+    program.wait(1, "the end of the check", is_seeding);
+    assert_eq!(program.stat(1).left_until_done, 0);
+    let (config, downloads) = program.close();
+
+    // Now the contents of `a` have the name `b`, as if they were downloaded with the wrong list.
+    let path = |name: &str| downloads.path().join("test").join(name);
+    fs::rename(path("a"), path("b")).expect("renamed");
+    save_names(config.path(), &["test/a", "test/b", "test/b"]);
+    let before = fs::read(path("b")).expect("read");
+    let program = load(config, downloads);
+    for action in [Session::start, Session::start_now, Session::verify] {
+        program.call(move |session| action(session, 1));
+        let stat = program.stat(1);
+        assert_eq!(stat.activity, Activity::Stopped);
+        assert!(stat.error_text.contains("mixed up"), "{}", stat.error_text);
+    }
+    let (_config, downloads) = program.close();
+    assert!(fs::read(downloads.path().join("test/b")).is_ok_and(|after| after == before));
+}
+
+#[test]
+fn files_that_cannot_be_read_are_a_problem() {
+    let (seeder, id, contents) = seeder("test");
+    // The file was checked already, so this only shows when somebody asks for a part of it.
+    let path = seeder.downloads.path().join("test/a");
+    fs::File::options().write(true).open(path).and_then(|file| file.set_len(10)).expect("shorter");
+    let downloader = Program::start(|_| {});
+    let copy = downloader.add(contents);
+    downloader.connect(copy, &seeder);
+    seeder.wait(id, "the problem", |stat| stat.error_text.contains("Couldn't read"));
+    assert!(!is_seeding(&downloader.stat(copy)));
+}

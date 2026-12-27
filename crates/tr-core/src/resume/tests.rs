@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use tempfile::TempDir;
 use tr_base::types::{Completeness, defaults};
 
 use super::*;
@@ -203,4 +204,91 @@ fn damaged_files_do_no_harm() {
     assert_eq!((torrent.priority, torrent.sequential_from), (Priority::Normal, 0));
     assert_eq!(torrent.uploaded.total(), 0);
     assert!(torrent.wants_file(0));
+}
+
+/// The first two files are empty, so names that leave them out are off by two.
+const WITH_EMPTY: [(&str, usize); 5] =
+    [("0", 0), ("1", 0), ("a", 100_000), ("b", 50_000), ("c", 70_000)];
+/// What some versions saved, and what they made of it later.
+const SHORT_LIST: [&str; 3] = ["a", "b", "c"];
+const SHIFTED_LIST: [&str; 5] = ["a", "b", "c", "b", "c"];
+
+/// Loads a torrent that counts as complete, with this list of names. The files are in `folder`.
+fn load_with_names(folder: &TempDir, meta: Metainfo, names: Vec<String>) -> Torrent {
+    let config = tempfile::tempdir().expect("a temporary folder");
+    let mut original = Torrent::new(1, meta, folder.path().to_owned(), NOW);
+    let block_count = original.block_info().block_count() as usize;
+    let mut blocks = Bitfield::new(block_count);
+    blocks.set_has_all();
+    original.completion_mut().set_blocks(blocks);
+    let mut map = to_map(&original, &[], NOW);
+    map.insert("files", names);
+    write(config.path(), &original, map);
+    let mut copy = fresh(&original);
+    let (forced, fallback) = overrides();
+    load(&mut copy, config.path(), &forced, &fallback);
+    copy
+}
+
+fn names(torrent: &Torrent) -> Vec<&str> {
+    torrent.meta().files.iter().map(|(name, _)| name).collect()
+}
+
+fn is_intact(torrent: &Torrent) -> bool {
+    let options = crate::torrent::FileOptions {
+        preallocation: tr_base::types::FilePreallocation::None,
+        marks_partial_files: true,
+    };
+    let mut files = tr_fs::open_files::OpenFiles::new();
+    let pieces = torrent.block_info().piece_count();
+    (0..pieces).all(|piece| torrent.check_piece(piece, &mut files, options))
+}
+
+#[test]
+fn names_that_leave_out_empty_files_are_repaired() {
+    for list in [&SHORT_LIST[..], &SHIFTED_LIST] {
+        let folder = tempfile::tempdir().expect("a temporary folder");
+        let meta = create(folder.path(), "test", &WITH_EMPTY);
+        let list = list.iter().map(|name| format!("test/{name}")).collect();
+        let copy = load_with_names(&folder, meta, list);
+        assert_eq!(names(&copy), ["test/0", "test/1", "test/a", "test/b", "test/c"]);
+        assert!(!copy.has_mixed_up_names() && is_intact(&copy));
+        assert_eq!(copy.left_until_done(), 0);
+    }
+}
+
+#[test]
+fn repaired_lists_keep_the_names_of_the_user() {
+    let folder = tempfile::tempdir().expect("a temporary folder");
+    let meta = create(folder.path(), "test", &WITH_EMPTY);
+    fs::rename(folder.path().join("test"), folder.path().join("new")).expect("renamed");
+    fs::rename(folder.path().join("new/b"), folder.path().join("new/mine")).expect("renamed");
+    // Only the names that were saved had the new folder. The rest came from the torrent file.
+    let list = ["new/a", "new/mine", "new/c", "test/b", "test/c"].map(str::to_owned).to_vec();
+    let copy = load_with_names(&folder, meta, list);
+    assert_eq!(names(&copy), ["new/0", "new/1", "new/a", "new/mine", "new/c"]);
+    assert!(is_intact(&copy));
+}
+
+#[test]
+fn files_with_wrong_names_are_not_touched() {
+    let folder = tempfile::tempdir().expect("a temporary folder");
+    let meta = create(folder.path(), "test", &WITH_EMPTY);
+    // The files were downloaded again with the shifted list, so the contents of `a` are in `c`.
+    let path = |name: &str| folder.path().join("test").join(name);
+    fs::rename(path("a"), path("c")).expect("renamed");
+    fs::remove_file(path("b")).expect("removed");
+    let list: Vec<_> = SHIFTED_LIST.iter().map(|name| format!("test/{name}")).collect();
+    let copy = load_with_names(&folder, meta, list.clone());
+    assert!(copy.has_mixed_up_names());
+    assert_eq!(names(&copy), list);
+}
+
+#[test]
+fn names_that_appear_twice_for_no_reason_are_replaced() {
+    let folder = tempfile::tempdir().expect("a temporary folder");
+    let meta = create(folder.path(), "test", &[("a", 100_000), ("b", 50_000)]);
+    let list = vec!["test/a".to_owned(), "test/a".to_owned()];
+    let copy = load_with_names(&folder, meta, list);
+    assert_eq!(names(&copy), ["test/a", "test/b"]);
 }

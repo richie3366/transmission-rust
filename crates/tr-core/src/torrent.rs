@@ -22,7 +22,7 @@ use tr_fs::file::{modified_time, read_exact_at, write_all_at};
 use tr_fs::open_files::{OpenFiles, OpenRequest};
 use tr_fs::torrent_files::{self, FoundFile};
 use tr_metainfo::Metainfo;
-use tr_metainfo::files::PARTIAL_FILE_SUFFIX;
+use tr_metainfo::files::{PARTIAL_FILE_SUFFIX, TorrentFiles};
 
 use crate::completion::Completion;
 use crate::groups::Limit;
@@ -714,6 +714,25 @@ impl Torrent {
     #[must_use]
     pub fn has_any_local_data(&self) -> bool {
         torrent_files::has_any_local_data(&self.meta.files, &self.folders())
+    }
+
+    /// Whether files have the names of others, so that parts of the torrent would overwrite each
+    /// other. This comes from a damaged saved state.
+    #[must_use]
+    pub fn has_mixed_up_names(&self) -> bool {
+        !self.meta.files.is_consistent()
+    }
+
+    /// Counts the files that would be complete if they had the names in `files`, judging by their
+    /// size.
+    pub(crate) fn count_files_with_right_size(&self, files: &TorrentFiles) -> usize {
+        let folders = self.folders();
+        let is_right = |file: &FileIndex| {
+            files.size(*file) > 0
+                && torrent_files::find(files, *file, &folders)
+                    .is_some_and(|found| found.metadata.len() == files.size(*file))
+        };
+        (0..files.len()).filter(is_right).count()
     }
 
     /// Whether we should have some of the files but have none, for example because a disk is not
