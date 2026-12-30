@@ -44,9 +44,10 @@ impl Candidate {
     }
 
     fn rank(&self, piece: PieceIndex, is_sequential: bool) -> Rank {
-        // In sequential mode, the order must not depend on what is complete.
-        let count = if is_sequential { 0 } else { self.unrequested_count() };
-        (count, Reverse(self.priority), self.replication, self.salt, piece)
+        // In sequential mode, only what the user has chosen may change the order.
+        let (count, replication) =
+            if is_sequential { (0, 0) } else { (self.unrequested_count(), self.replication) };
+        (count, Reverse(self.priority), replication, self.salt, piece)
     }
 }
 
@@ -112,6 +113,10 @@ impl Wishlist {
             .copied()
             .filter(|block| !forgotten.contains(block))
             .collect();
+        let was_sequential = self.is_sequential;
+        self.is_sequential = source.sequential_from().is_some();
+        // The salts of the other mode mean something else.
+        let has_salts = was_sequential == self.is_sequential;
         self.by_block.clear();
         let mut next_block = 0;
         for piece in 0..source.piece_count() {
@@ -130,12 +135,19 @@ impl Wishlist {
                 blocks,
                 priority: source.priority(piece),
                 replication: source.replication(piece),
-                salt: old.get(&piece).map_or_else(|| salt(source, piece), |old| old.salt),
+                salt: old
+                    .get(&piece)
+                    .filter(|_| has_salts)
+                    .map_or_else(|| salt(source, piece), |old| old.salt),
             };
             self.candidates.insert(piece, candidate);
         }
-        self.is_sequential = source.sequential_from().is_some();
         self.sort();
+    }
+
+    #[cfg(test)]
+    pub(crate) fn is_sequential(&self) -> bool {
+        self.is_sequential
     }
 
     fn sort(&mut self) {
@@ -207,6 +219,13 @@ impl Wishlist {
             candidate.salt = salt(source, piece);
         }
         self.sort();
+    }
+
+    /// Peers have come, gone, or got pieces. This can start or end the sequential mode.
+    pub fn on_peers_changed(&mut self, source: &impl Source) {
+        if source.sequential_from().is_some() != self.is_sequential {
+            self.on_sequential_changed(source);
+        }
     }
 
     pub fn on_piece_completed(&mut self, piece: PieceIndex) {
@@ -497,9 +516,27 @@ mod tests {
         torrent.sequential_from = Some(3);
         wishlist.on_sequential_changed(&torrent);
         assert_eq!(order(&torrent, &wishlist), [0, 5, 3, 4, 1, 2]);
+        // Rare pieces do not go first.
+        wishlist.on_peer_pieces(&all(6, |piece| piece != 2));
+        assert_eq!(order(&torrent, &wishlist), [0, 5, 3, 4, 1, 2]);
         torrent.sequential_from = None;
         wishlist.on_sequential_changed(&torrent);
         assert_eq!(order(&torrent, &wishlist)[0], 3);
+    }
+
+    #[test]
+    fn a_rebuilt_list_follows_the_mode() {
+        let mut torrent = Torrent::even();
+        torrent.replication = vec![2, 2, 1];
+        let mut wishlist = Wishlist::new(&torrent);
+        assert_eq!(shares(&wishlist, 100), [0, 0, 100]);
+        torrent.sequential_from = Some(0);
+        wishlist.on_wanted_changed(&torrent);
+        assert_eq!(shares(&wishlist, 100), [100, 0, 0]);
+        torrent.pieces = [0, 2].into();
+        torrent.sequential_from = None;
+        wishlist.on_wanted_changed(&torrent);
+        assert_eq!(shares(&wishlist, 100), [0, 100, 0]);
     }
 
     #[test]

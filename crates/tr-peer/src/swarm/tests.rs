@@ -41,6 +41,7 @@ struct FakeHost {
     peer_limit: usize,
     upload_slots: usize,
     blocked: Option<IpAddr>,
+    sequential_from: Option<PieceIndex>,
     /// Sends other data than was asked for.
     is_evil: bool,
     /// Results that the swarm does not know yet.
@@ -63,6 +64,7 @@ impl FakeHost {
             peer_limit: 50,
             upload_slots: 8,
             blocked: None,
+            sequential_from: None,
             is_evil: false,
             stored: VecDeque::new(),
             read: VecDeque::new(),
@@ -139,7 +141,7 @@ impl Host for FakeHost {
         Priority::Normal
     }
     fn sequential_from(&self) -> Option<PieceIndex> {
-        None
+        self.sequential_from
     }
     fn can_upload(&self) -> bool {
         true
@@ -465,6 +467,108 @@ fn only_wanted_pieces_are_downloaded() {
     network.with(1, |swarm, cx| swarm.on_wanted_changed(cx));
     network.run(20);
     assert!(network.has_everything(1));
+}
+
+/// The order in which the next pieces will be requested.
+fn next_pieces(network: &Network, index: usize) -> Vec<PieceIndex> {
+    let wishlist = network.nodes[index].swarm.wishlist.as_ref().expect("wants something");
+    let mut order = Vec::new();
+    for count in 1..=info().block_count() as usize {
+        for block in wishlist.next(count, |_| true).into_iter().flatten() {
+            let piece = info().block_loc(block).piece;
+            if !order.contains(&piece) {
+                order.push(piece);
+            }
+        }
+    }
+    order
+}
+
+#[test]
+fn pieces_come_in_order_while_somebody_has_all() {
+    let in_order: Vec<_> = [0, PIECE_COUNT - 1].into_iter().chain(1..PIECE_COUNT - 1).collect();
+    // Nobody has the last pieces except the seed. The first ones are the most common.
+    let partial = |pieces: PieceIndex| {
+        let mut host = FakeHost::seed();
+        host.blocks.retain(|&block| info().block_loc(block).piece < pieces);
+        host.unwanted = (pieces..PIECE_COUNT).collect();
+        host
+    };
+    let mut downloader = FakeHost::new();
+    downloader.sequential_from = Some(0);
+    let mut network = Network::new(vec![downloader, partial(30), partial(20), FakeHost::seed()]);
+    network.connect(0, 1).expect("welcome");
+    network.connect(0, 2).expect("welcome");
+    network.settle();
+    let order = next_pieces(&network, 0);
+    assert_eq!(order.len(), 30);
+    assert!(order[..10].iter().all(|piece| (20..30).contains(piece)), "{order:?}");
+
+    // A seed comes.
+    let seed = network.connect(0, 3).expect("welcome");
+    network.settle();
+    assert_eq!(next_pieces(&network, 0), in_order);
+
+    // The user turns it off and on.
+    for (from, is_ordered) in [(None, false), (Some(0), true)] {
+        network.nodes[0].host.sequential_from = from;
+        network.with(0, |swarm, cx| swarm.on_sequential_changed(cx));
+        assert_eq!(next_pieces(&network, 0) == in_order, is_ordered);
+    }
+
+    // The seed goes.
+    network.with(0, |swarm, cx| swarm.remove_peer(seed, End::Other, cx));
+    let order = next_pieces(&network, 0);
+    assert!(order[..10].iter().all(|piece| (20..30).contains(piece)), "{order:?}");
+}
+
+#[test]
+fn a_peer_that_gets_the_last_piece_counts_as_complete() {
+    let mut downloader = FakeHost::new();
+    downloader.sequential_from = Some(0);
+    let mut other = FakeHost::seed();
+    let missing = info().block_span_for_piece(7);
+    other.blocks.retain(|block| !missing.contains(block));
+    let mut network = Network::new(vec![downloader, other]);
+    let link = network.connect(0, 1).expect("welcome");
+    network.settle();
+    let is_ordered = |network: &Network| {
+        let wishlist = network.nodes[0].swarm.wishlist.as_ref().expect("wants something");
+        wishlist.is_sequential()
+    };
+    assert!(!is_ordered(&network));
+    network.nodes[1].host.blocks.extend(missing);
+    let connection = network.nodes[1].swarm.connection_mut(link).expect("connected");
+    connection.send_have(7, 100_000);
+    network.settle();
+    assert!(is_ordered(&network));
+}
+
+#[test]
+fn working_web_seeds_count_as_complete() {
+    let mut host = FakeHost::new();
+    host.sequential_from = Some(0);
+    host.webseeds = vec!["http://x/test".to_owned()];
+    let mut network = Network::new(vec![host]);
+    let is_ordered = |network: &Network| {
+        let wishlist = network.nodes[0].swarm.wishlist.as_ref().expect("wants something");
+        wishlist.is_sequential()
+    };
+    assert!(!is_ordered(&network));
+    for is_working in [true, false, true] {
+        network.with(0, |swarm, cx| swarm.pulse_webseeds(cx));
+        let effects = std::mem::take(&mut network.nodes[0].effects);
+        let fetch = effects.into_iter().rev().find_map(|effect| match effect {
+            Effect::Fetch(id, fetch) => Some((id, fetch)),
+            _ => None,
+        });
+        let (id, fetch) = fetch.expect("a request");
+        // One block, so that the torrent does not get complete.
+        let body = &contents()[*fetch.range.start() as usize..][..BLOCK_SIZE as usize];
+        let status = if is_working { PARTIAL_CONTENT } else { 404 };
+        network.with(0, |swarm, cx| swarm.on_fetched(id, fetch.task, status, body, cx));
+        assert_eq!(is_ordered(&network), is_working);
+    }
 }
 
 #[test]

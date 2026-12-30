@@ -72,6 +72,8 @@ pub struct Webseed {
     failures: usize,
     resting_until: Timestamp,
     is_banned: bool,
+    /// Whether the last answer was good.
+    is_working: bool,
     fetches: VecDeque<Fetch>,
     events: VecDeque<Event>,
 }
@@ -86,6 +88,7 @@ impl Webseed {
             failures: 0,
             resting_until: 0,
             is_banned: false,
+            is_working: false,
             fetches: VecDeque::new(),
             events: VecDeque::new(),
         }
@@ -99,6 +102,13 @@ impl Webseed {
     #[must_use]
     pub fn is_downloading(&self) -> bool {
         !self.tasks.is_empty()
+    }
+
+    /// Whether the server has shown that it has the torrent. Many addresses in old torrents are
+    /// dead.
+    #[must_use]
+    pub fn is_working(&self) -> bool {
+        self.is_working && !self.is_banned
     }
 
     /// How many more tasks to start now, and how many blocks to choose for all of them.
@@ -180,6 +190,7 @@ impl Webseed {
         if status != PARTIAL_CONTENT || body.is_empty() {
             log::debug!("{}: the answer has status {status}", self.url);
             self.failures += 1;
+            self.is_working = false;
             if self.failures >= MAX_FAILURES {
                 self.resting_until = now + REST_SECONDS;
             }
@@ -187,6 +198,7 @@ impl Webseed {
             return;
         }
         self.failures = 0;
+        self.is_working = true;
 
         // Servers may send more than was asked for.
         let len = usize::try_from(task.requested).map_or(body.len(), |len| len.min(body.len()));

@@ -74,7 +74,8 @@ pub struct CheckedPiece {
 pub trait Host: connection::Torrent {
     fn info_hash(&self) -> Sha1Digest;
     fn priority(&self, piece: PieceIndex) -> Priority;
-    /// The piece to start with if pieces are downloaded in order.
+    /// The piece to start with if pieces should be downloaded in order. This only happens while
+    /// a connected peer or a working web seed has all of them.
     fn sequential_from(&self) -> Option<PieceIndex>;
     fn can_upload(&self) -> bool;
     /// The lowest limit that applies to this torrent.
@@ -269,7 +270,7 @@ struct WishlistSource<'a, H> {
     host: &'a H,
     info: BlockInfo,
     peers: &'a BTreeMap<LinkId, Peer>,
-    webseed_count: usize,
+    webseeds: &'a [(WebseedId, WebPeer)],
 }
 
 impl<H: Host> wishlist::Source for WishlistSource<'_, H> {
@@ -293,10 +294,15 @@ impl<H: Host> wishlist::Source for WishlistSource<'_, H> {
     }
     fn replication(&self, piece: PieceIndex) -> usize {
         let has_piece = |peer: &&Peer| peer.connection.pieces().test(piece as usize);
-        self.peers.values().filter(has_piece).count() + self.webseed_count
+        self.peers.values().filter(has_piece).count() + self.webseeds.len()
     }
     fn sequential_from(&self) -> Option<PieceIndex> {
-        self.host.sequential_from()
+        // Without a complete source, rare pieces have to spread first, or they may get lost.
+        let is_complete = |peer: &Peer| peer.connection.pieces().has_all();
+        let is_working = |(_, webseed): &(WebseedId, WebPeer)| webseed.webseed.is_working();
+        let has_source =
+            || self.peers.values().any(is_complete) || self.webseeds.iter().any(is_working);
+        self.host.sequential_from().filter(|_| has_source())
     }
 }
 
@@ -329,7 +335,7 @@ macro_rules! wishlist_source {
             host: &*$cx.host,
             info: $info,
             peers: &$swarm.peers,
-            webseed_count: $swarm.webseeds.len(),
+            webseeds: &$swarm.webseeds,
         }
     };
 }
@@ -438,6 +444,14 @@ impl Swarm {
     pub fn on_sequential_changed(&mut self, cx: &mut Context<impl Host>) {
         if let (Some(wishlist), Some(&info)) = (&mut self.wishlist, cx.host.block_info()) {
             wishlist.on_sequential_changed(wishlist_source!(self, cx, info));
+        }
+    }
+
+    /// Call this when a peer was removed or has other pieces than before, or when a web seed has
+    /// answered.
+    fn on_peers_changed(&mut self, cx: &mut Context<impl Host>) {
+        if let (Some(wishlist), Some(&info)) = (&mut self.wishlist, cx.host.block_info()) {
+            wishlist.on_peers_changed(wishlist_source!(self, cx, info));
         }
     }
 
@@ -767,6 +781,7 @@ impl Swarm {
                 wishlist.on_request_ended(block);
             }
         }
+        self.on_peers_changed(cx);
         if let Some(known) = self.known.get_mut(&peer.known) {
             known.on_disconnected(end, cx.now.seconds);
         }
@@ -842,12 +857,14 @@ impl Swarm {
                     wishlist.on_peer_gone(&old);
                     wishlist.on_peer_pieces(pieces);
                 }
+                self.on_peers_changed(cx);
             }
             Event::GotPiece(piece) => {
                 known.is_seed = peer.connection.pieces().has_all();
                 if let Some(wishlist) = &mut self.wishlist {
                     wishlist.on_peer_got_piece(piece);
                 }
+                self.on_peers_changed(cx);
             }
             Event::WantsRequests => self.request_blocks(link, cx),
             Event::Rejected(block) | Event::TimedOut(block) => self.free_blocks([block]),
@@ -1514,6 +1531,7 @@ impl Swarm {
             self.effects.push_back(Effect::Fetch(id, fetch));
         }
         self.handle_webseed_events(cx);
+        self.on_peers_changed(cx);
         if status == webseed::PARTIAL_CONTENT {
             self.pulse_webseed(index, cx);
         }

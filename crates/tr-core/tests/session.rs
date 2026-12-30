@@ -211,6 +211,74 @@ fn torrents_are_downloaded_and_survive_a_restart() {
     assert_eq!(checked, Some(13));
 }
 
+/// Downloads a torrent from two peers, one of which has only the first half unless
+/// `has_seed`. Returns the most pieces that were there although an earlier one was missing.
+fn most_early_pieces(is_sequential: bool, has_seed: bool) -> usize {
+    const PIECES: usize = 200;
+    let data: Vec<u8> =
+        (0..PIECES * 32 * 1024).map(|i| (i * 7 + i / 99).to_le_bytes()[0]).collect();
+    let source = |known: usize| {
+        let program = Program::start(|_| {});
+        let path = program.downloads.path().join("data");
+        fs::write(&path, &data).expect("written");
+        let mut builder = Builder::new(&path);
+        builder.set_piece_size(32 * 1024);
+        builder.hash_pieces(&Progress::default()).expect("readable");
+        let mut damaged = data.clone();
+        damaged[known * 32 * 1024..].fill(0);
+        fs::write(&path, damaged).expect("written");
+        let contents = builder.to_bytes();
+        let id = program.add(contents.clone());
+        program.wait(id, "check", |stat| {
+            matches!(stat.activity, Activity::Seeding | Activity::Downloading)
+        });
+        (program, contents)
+    };
+    let (first, contents) = source(if has_seed { PIECES } else { PIECES / 2 });
+    let (second, _) = source(PIECES / 2);
+    let leecher = Program::start(|settings| {
+        settings.insert("sequential_download", is_sequential);
+        settings.insert("speed_limit_down_enabled", true);
+        settings.insert("speed_limit_down", 2000);
+    });
+    let id = leecher.add(contents);
+    leecher.connect(id, &first);
+    leecher.connect(id, &second);
+    let start = Instant::now();
+    let mut most = 0;
+    loop {
+        assert!(start.elapsed() < TIMEOUT, "timed out");
+        let pieces: Vec<bool> = leecher.call(move |session| {
+            let completion = session.torrent(id).expect("present").completion();
+            (0..PIECES).map(|piece| completion.has_piece(piece as u32)).collect()
+        });
+        // The last piece is always requested early.
+        let pieces = &pieces[..PIECES - 1];
+        let first_missing = pieces.iter().position(|has_piece| !has_piece);
+        if first_missing.is_none_or(|piece| !has_seed && piece >= PIECES / 2) {
+            return most;
+        }
+        let early = pieces.iter().skip(first_missing.unwrap_or(0)).filter(|has| **has).count();
+        most = most.max(early);
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn pieces_come_in_order_if_a_peer_has_all() {
+    let [ordered, no_seed, turned_off] = std::thread::scope(|scope| {
+        [(true, true), (true, false), (false, true)]
+            .map(|(is_sequential, has_seed)| {
+                scope.spawn(move || most_early_pieces(is_sequential, has_seed))
+            })
+            .map(|thread| thread.join().expect("finished"))
+    });
+    // Two peers are not equally fast, so some pieces overtake others.
+    assert!(ordered < 25, "{ordered}");
+    assert!(no_seed > 40, "{no_seed}");
+    assert!(turned_off > 40, "{turned_off}");
+}
+
 #[test]
 fn magnet_links_become_torrents() {
     let (seeder, _, contents) = seeder("magnet");

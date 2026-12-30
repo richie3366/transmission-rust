@@ -85,4 +85,6 @@ Each entry is a deliberate change in behaviour. Anything else that differs is a 
 | Slow disks | Moving a torrent, or removing it with its files, is done when the request is answered | It goes on in the background. The torrent shows problems with moving |
 | Slow disks | Peers send as fast as the disk can store | The same, but up to 64 MiB may wait for the disk |
 | Saved states | If the saved list of file names is damaged, files get the names of others. A check then finds that good files are bad, and the download overwrites them | The list is repaired. If files on disk were already saved under wrong names, the torrent is neither started nor checked |
+| Sequential download | Pieces are requested in order even if no connected peer has all of them | They are requested in order only while a connected peer or a working web seed has all of them. Otherwise rare pieces go first |
+| Sequential download | Pieces that fewer peers have still go before the others | Only the priorities of files change the order |
 | Uploading | Reading from a file that is too short counts as success, so peers can get wrong data | The torrent shows that the file cannot be read |
